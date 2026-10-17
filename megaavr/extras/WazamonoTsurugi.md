@@ -391,6 +391,7 @@ Tsurugi has **two power inputs**, either of which can supply the 5 V rail.
 >  
 > The `TXLED1`/`TXLED0`/`RXLED1`/`RXLED0` macros from Pro Micro sketches (1 = on, 0 = off) are also defined.  
 > As on the 32U4 core, the ~100 ms activity pulse from the variant overrides the pin during USB-CDC traffic.  
+> The TX LED only reflects data the host can take: `Serial` writes are dropped while the port is not open (no DTR) and while the bus is suspended (cable unplugged, host asleep), and a pulse still running when the bus goes quiet is ended immediately - so the LED never stays lit after the cable is pulled, as on the Leonardo.  
 >  
 > LED_BUILTIN (D13) is shared with SPI SCK, so, as on the Uno R3, the LED flickers with SCK traffic while SPI is in use.  
 >  

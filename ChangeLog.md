@@ -6,6 +6,12 @@ The change history of WazamonoCore. WazamonoCore is the Arduino core for the Waz
 
 ## Unreleased
 
+### USB CDC
+
+- **TX activity LED stayed lit after the USB cable was unplugged, and `Serial` output went to a host that was not there** (`usb_cdc.c`, `usb_core.c`, the three variant `*_init.cpp`). Two departures from the 32U4 core (ArduinoCore-avr `CDC.cpp` / `USBCore.cpp`) that the Leonardo-style activity LEDs are modelled on:
+  - `usbCdcWrite()` / `usbCdcWriteByte()` accepted data regardless of the port state, so a sketch printing to an unopened or unplugged port still loaded a packet into EP3 IN; the TX LED lights when that packet is armed, and because the SOF tick that expires the ~100 ms pulse had stopped with the bus, the LED stayed on. Writes are now accepted only while the port is open - enumerated, DTR held, bus not suspended - and dropped otherwise, the `Serial_::write()` rule ("just like with a UART"). `usbCdcReady()` / `if (Serial)` apply the same test.
+  - The stack did not watch the bus SUSPEND event (3 ms idle, DS40002548B 28.4.10). On the 32U4 a pulled cable takes the USB macro's supply with it and `USB_Send()` fails on its 250 ms timeout before `TXLED1`; the DU's macro runs on the internal regulator without VBUS, so nothing stopped the pump. `USB0.INTCTRLA` now enables SUSPEND and RESUME: on suspend the TX ring is discarded, an armed EP3 packet is un-armed and the new weak hook `usb_cdc_on_bus_suspend()` lets the variant end a running activity pulse (Tsurugi / Tachi / Kunai extinguish only an LED the pulse itself lit, never a pin a sketch drives); RESUME or a bus reset reopens the port. DTR is kept across a host sleep, so a serial monitor left open keeps working after the PC wakes. `usbCdcSuspended()` added for diagnostics.
+
 ### Analog
 
 - **`init_ADC0()` now writes `CLKCTRL.MCLKTIMEBASE` on the AVR DU** (`wiring.c`). The DU ADC times its internal delays (start-up, the 40 µs internal-reference settling, temperature sensor) in units of this register, which DS40002548B 32.3.1 lists as ADC initialisation step 1 but which the Dx-family `init_clock()` never set (DA/DB/DD have no such register). It was left at its reset value 0, so no internal-reference settling ever happened and conversions against `INTERNAL1V024`…`INTERNAL4V096` returned 0 or 1023 - found through `vddRead()` on a Tachi. Value is the number of CLK_PER cycles ≥ 1 µs, 24 at 24 MHz.

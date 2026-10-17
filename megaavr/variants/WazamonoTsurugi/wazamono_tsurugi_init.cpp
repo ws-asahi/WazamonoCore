@@ -81,6 +81,16 @@ void usb_cdc_on_led_tick(void) {
     if (s_rx_pulse && !--s_rx_pulse) PORTA.OUTSET = TSURUGI_RXLED_bm;  /* OFF */
 }
 
+/* Bus suspended (cable pulled or host asleep - DS40002548B 28.4.10): SOFs stop,
+ * so a one-shot that is still running would never expire. Put out only an LED
+ * that the activity pulse itself lit; a pin a sketch drives as GPIO is left
+ * alone. Same visible result as the 32U4, whose USB_Send() fails before it
+ * reaches TXLED1 once the bus is gone. */
+void usb_cdc_on_bus_suspend(void) {
+    if (s_tx_pulse) { s_tx_pulse = 0; PORTA.OUTSET = TSURUGI_TXLED_bm; }  /* OFF */
+    if (s_rx_pulse) { s_rx_pulse = 0; PORTA.OUTSET = TSURUGI_RXLED_bm; }  /* OFF */
+}
+
 } /* extern "C" */
 
 #endif /* ARDUINO_AVR_TSURUGI */
