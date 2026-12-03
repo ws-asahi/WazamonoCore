@@ -92,7 +92,7 @@ There are, however, a few areas where the AVR64DU32 comes out ahead.
 |------|------------------------------|------------------------------|
 | Core | 8-bit AVRxt | 32-bit Arm Cortex-M4 |
 | Max. clock | 24 MHz | **48 MHz** |
-| Clock stability | **Crystal, ±0.05%** | No crystal, ±1% |
+| Clock stability | **Crystal, ±0.005%** | No crystal, ±1% |
 | Power supply | **Buck converter + LDO** | Buck converter only |
 | USB | Built into the MCU (no converter chip) | Built into the MCU (no converter chip) |
 | Flash | 64 KB | **256 KB** |

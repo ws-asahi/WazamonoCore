@@ -19,7 +19,7 @@ This page is the documentation for Wazamono Tachi. For an overview of the core a
 | Form factor | SparkFun Pro Micro compatible |
 | USB | USB-C (USB 2.0 Full-Speed, built into the MCU) |
 | Clock | 24 MHz internal oscillator |
-| Power | USB 5 V / VIN input 5.5–12 V (operating voltage selectable between 5 V and 3.3 V with JP1) |
+| Power | USB 5 V / VIN input 5.5–24 V (operating voltage selectable between 5 V and 3.3 V with JP1) |
 | Upload | USB CDC bootloader (STK500v1) |
 
 ---
@@ -328,7 +328,7 @@ Four settings are available under **Tools > Clock Speed** in the Arduino IDE.
 - **USB-C (5 V):** Protected against reverse current by an ideal diode; supplies 5 V without damaging the host.
 - **VIN input (5.5–24 V):** Fed through the VIN pin that replaces RAW, protected against reverse polarity by a Schottky diode, then an on-board buck converter with integrated inductor generates **5 V at 700 mA**.  
 For reference, the LDO on the Pro Micro is rated 500 mA peak / 200 mA continuous.  
-- **3.3 V (for shield pins):** An on-board LDO generates **3.3 V at 700 mA**.
+- **3.3 V:** An on-board LDO generates **3.3 V at 700 mA**.
 - **Voltage selection:** Jumper pad **JP1** selects VCC as 5 V or 3.3 V.  
 The AVR64DU32 runs at 24 MHz across the full 3.3–5 V range.  
 - The Pro Micro (ATmega32U4) is forced to 8 MHz at 3.3 V; Tachi has no such restriction.  
