@@ -6,6 +6,20 @@ The change history of WazamonoCore. WazamonoCore is the Arduino core for the Waz
 
 ## Unreleased
 
+### Tsurugi: 24 MHz crystal
+
+The production Tsurugi board carries a 24 MHz crystal (X1, Epson TSX-3225 X1E0000210127, 11 pF load capacitors) on PA0 / PA1 in place of the two USB-CDC activity LEDs of board rev.C.
+
+- **Clock menu: `24 MHz crystal (on-board X1)` added as the first entry, so it is the default** (`boards.txt`; `clock=24crystal`, `CLOCK_SOURCE=1`). The internal 24 / 20 / 16 / 12 MHz entries are unchanged and stay selectable. A build that names `clock=24internal` explicitly is not affected; a build that relied on the menu default now uses the crystal.
+- **PA0 / PA1 are reserved for the crystal under every clock option** (`variants/WazamonoTsurugi/pins_arduino.h`): no Arduino pin number, `NUM_INTERNALLY_USED_PINS` fixed at 2, the USART0 default pin position (PA0 / PA1) removed so `Serial1.swap(0)` cannot route onto them. The pin tables go back from 34 to 25 entries (PF6 / PF7 = 23 / 24).
+- **`LED_BUILTIN_TX` / `LED_BUILTIN_RX`, `PIN_LED_TX` / `PIN_LED_RX`, `TXLED0/1` / `RXLED0/1` and `D30` / `D31` are no longer defined on Tsurugi**, and the activity-LED driver is removed from `wazamono_tsurugi_init.cpp` (the core's weak no-op CDC hooks are used). Tachi and Kunai are unchanged.
+- **Crystal drive range fixed at the datasheet's 24 MHz range** (`USE_XTAL_DRIVE = CLKCTRL_FRQRANGE_24M_gc` in the variant; DS40002548B 12.17, Table 35-13). `wiring.c` now lets a variant define `USE_XTAL_DRIVE`, in the same way as `USE_CSUTHF`; without it the core's default for 24 MHz would be the 32 MHz range.
+- The USB bootloader is unchanged: it runs on the internal oscillator, never touches PA0 / PA1 and does not need to be re-flashed.
+- Documentation (`WazamonoTsurugi.md` / `.ja.md`): crystal, clock options and the behaviour when the crystal does not start; the activity-LED rows and notes are removed.
+- CI compiles Tsurugi with `clock=24crystal` (the 20 MHz internal build is kept).
+
+Compile-checked for all five clock options; **not yet run on the crystal-equipped board**.
+
 ### USB CDC
 
 - **TX activity LED stayed lit after the USB cable was unplugged, and `Serial` output went to a host that was not there** (`usb_cdc.c`, `usb_core.c`, the three variant `*_init.cpp`). Two departures from the 32U4 core (ArduinoCore-avr `CDC.cpp` / `USBCore.cpp`) that the Leonardo-style activity LEDs are modelled on:
