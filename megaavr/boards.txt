@@ -204,7 +204,7 @@ wazamonotsurugi.bootloader.appspm=
 #     USB's 48 MHz comes from OSCHF's fixed 4 MHz tap + PLL48M auto-tuned to the USB SOF,
 #     independent of the main clock source (CLK_PER only needs to be >= 12 MHz,
 #     DS40002548B 28.3.1.1), so USB behaves the same with every entry. ---
-wazamonotsurugi.menu.clock.24crystal=24 MHz crystal (on-board X1)
+wazamonotsurugi.menu.clock.24crystal=24 MHz external
 wazamonotsurugi.menu.clock.24crystal.build.speed=24
 wazamonotsurugi.menu.clock.24crystal.build.clocksource=1
 wazamonotsurugi.menu.clock.24internal=24 MHz internal
