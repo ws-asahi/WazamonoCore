@@ -2083,7 +2083,10 @@ void nudge_millis(__attribute__((unused)) uint16_t nudgesize) {
   // would work if the core was told they were 25 MHz; the tests below were changed from > to >= to put frequencies at
   // the top of one of the ranges into the next highest bucket.
   // Amazingly, 48 MHz has been observed working at room temperature.
-  #if defined(CLKCTRL_FRQRANGE_gm)
+  // WazamonoCore: a variant may pin the drive range by defining USE_XTAL_DRIVE in
+  // pins_arduino.h (same convention as USE_CSUTHF below). Tsurugi does so to stay on the
+  // datasheet's 24 MHz range instead of the one-bucket-up heuristic here.
+  #if defined(CLKCTRL_FRQRANGE_gm) && !defined(USE_XTAL_DRIVE)
     #if     (F_CPU >= 24000000)
       #define USE_XTAL_DRIVE CLKCTRL_FRQRANGE_32M_gc
     #elif   (F_CPU >= 16000000)

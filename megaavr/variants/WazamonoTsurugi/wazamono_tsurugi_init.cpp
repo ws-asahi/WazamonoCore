@@ -1,31 +1,32 @@
-/* wazamono_tsurugi_init.cpp - board-specific init + activity LEDs for Wazamono Tsurugi
+/* wazamono_tsurugi_init.cpp - board-specific init for Wazamono Tsurugi
  * ---------------------------------------------------------------------------
  * Part of WazamonoCore (a product-specific fork of SpenceKonde/DxCore).
  * (C) Workshop Asahi 2026.  DxCore is (C) Spence Konde, LGPL 2.1 (see LICENSE.md).
  *
- * Board rev.C drives two USB-CDC activity LEDs (Pro Micro / Leonardo
- * convention), both active-LOW on the 3.3 V rail, on the pads freed by the
- * removed 24 MHz crystal:
+ * The current board needs no variant-level start-up code:
  *
- *   - TX LED on PA0 (= PIN_LED_TX): lit while CDC data is SENT (device -> host).
- *   - RX LED on PA1 (= PIN_LED_RX): lit while CDC data is RECEIVED (host -> device).
- *   - Each data event lights its LED and (re)arms a 100-tick one-shot; the USB
- *     Start-of-Frame (~1 ms) decrements the one-shot and turns the LED off when
- *     it expires. Continuous traffic keeps re-arming it (LED stays lit); an
- *     idle link turns the LED off ~100 ms after the last byte.
+ *   - PA0/PA1 carry the 24 MHz crystal X1 (XTALHF1/XTALHF2). The core's
+ *     init_clock() starts it when the Clock menu selects the crystal (the
+ *     default); with an internal-oscillator entry the pins are simply left
+ *     alone (reset state: inputs, no pull-up). Nothing here may ever drive
+ *     PORTA bits 0/1.
+ *   - The on-board LED follows D13 in hardware; no firmware is involved.
+ *   - There are no USB-CDC activity LEDs, so the weak no-op defaults of the
+ *     core's CDC hooks (usb_cdc_on_rx_activity / usb_cdc_on_tx_activity /
+ *     usb_cdc_on_led_tick / usb_cdc_on_bus_suspend) are left in place.
  *
- * This mirrors the 32U4 core's behaviour (TX_RX_LED_PULSE_MS = 100,
- * decremented in the SOF handler), reimplemented for WazamonoCore's clean-room
- * USB stack, which only calls three board-agnostic weak hooks
- * (usb_cdc_on_rx_activity / usb_cdc_on_tx_activity / usb_cdc_on_led_tick);
- * all LED/pin knowledge lives here. Same structure as the Tachi variant.
+ * The file is kept because boards.txt force-links it (see the marker below)
+ * and it is the place for board-level overrides of the core's weak hooks.
  *
  * History
  *   Until board rev. B this file configured a CCL/EVSYS hardware mirror that
  *   reproduced D13 (PD6) on PC3 to drive the on-board LED; measurement showed
  *   PC3's driver is VDD-powered, the LED moved to a buffered D13, and PC3
- *   became a GPIO (now D4, the LUT1 PWM outlet). Rev. C then removed the
- *   crystal, freeing PA0/PA1 for these activity LEDs.
+ *   became a GPIO (now D4, the LUT1 PWM outlet). Rev. C removed the crystal
+ *   and drove two USB-CDC activity LEDs on PA0/PA1 from here (Pro Micro
+ *   convention, D30/D31). The production board puts the 24 MHz crystal back
+ *   on PA0/PA1 for industrial use (clock accuracy over temperature without a
+ *   USB host to tune against) and drops those two LEDs.
  */
 
 #include <Arduino.h>
@@ -33,64 +34,14 @@
 #if defined(ARDUINO_AVR_TSURUGI)
 
 /* ---- Force-link marker ----------------------------------------------------
- * Arduino archives variant-folder objects into core.a, and the core's main.cpp
- * supplies a *weak* initVariant(). An archived strong symbol does NOT override
+ * Arduino archives variant-folder objects into core.a, and the core supplies
+ * *weak* defaults for its hooks. An archived strong symbol does NOT override
  * a weak one already provided by a linked object, so without help this entire
- * translation unit (initVariant + the activity-LED hooks below) is silently
- * dropped at link time. boards.txt passes
+ * translation unit is silently dropped at link time. boards.txt passes
  *     -Wl,-u,wazamono_tsurugi_variant_keep
- * which forces the linker to pull this member; once pulled, the strong defs
- * here override the weak defaults. (Confirmed necessary, including under -flto.) */
+ * which forces the linker to pull this member; once pulled, any strong
+ * definition placed here overrides the weak default. (Confirmed necessary,
+ * including under -flto.) */
 extern "C" { __attribute__((used)) char wazamono_tsurugi_variant_keep = 0; }
-
-/* On-board activity LEDs, both active-LOW in PORTA:
- *   TX LED = PA0 (= PIN_LED_TX);  RX LED = PA1 (= PIN_LED_RX)
- *   ON  = drive pin LOW  (OUTCLR);  OFF = drive pin HIGH (OUTSET). */
-#define TSURUGI_TXLED_bm  PIN0_bm    /* in PORTA */
-#define TSURUGI_RXLED_bm  PIN1_bm    /* in PORTA */
-#define TSURUGI_LED_PULSE 100        /* one-shot length in SOF ticks (~ms) */
-
-static volatile uint8_t s_tx_pulse = 0;   /* ticks remaining for TX LED one-shot */
-static volatile uint8_t s_rx_pulse = 0;   /* ticks remaining for RX LED one-shot */
-
-/* initVariant(): runs once after init(), before the USB stack starts. Park both
- * LED pins OFF (driven HIGH, since active-LOW) and as outputs. Setting OUTSET
- * before DIRSET avoids a momentary lit flash when the pins become outputs. */
-void initVariant(void) {
-    PORTA.OUTSET = TSURUGI_TXLED_bm | TSURUGI_RXLED_bm;   /* OFF first */
-    PORTA.DIRSET = TSURUGI_TXLED_bm | TSURUGI_RXLED_bm;   /* then outputs */
-}
-
-extern "C" {
-
-/* CDC OUT data received (host -> device): light RX LED, (re)arm its one-shot. */
-void usb_cdc_on_rx_activity(void) {
-    PORTA.OUTCLR = TSURUGI_RXLED_bm;      /* ON (active-LOW) */
-    s_rx_pulse   = TSURUGI_LED_PULSE;
-}
-
-/* CDC IN data sent (device -> host): light TX LED, (re)arm its one-shot. */
-void usb_cdc_on_tx_activity(void) {
-    PORTA.OUTCLR = TSURUGI_TXLED_bm;      /* ON (active-LOW) */
-    s_tx_pulse   = TSURUGI_LED_PULSE;
-}
-
-/* USB SOF (~1 ms): tick each one-shot; when it expires, turn that LED off. */
-void usb_cdc_on_led_tick(void) {
-    if (s_tx_pulse && !--s_tx_pulse) PORTA.OUTSET = TSURUGI_TXLED_bm;  /* OFF */
-    if (s_rx_pulse && !--s_rx_pulse) PORTA.OUTSET = TSURUGI_RXLED_bm;  /* OFF */
-}
-
-/* Bus suspended (cable pulled or host asleep - DS40002548B 28.4.10): SOFs stop,
- * so a one-shot that is still running would never expire. Put out only an LED
- * that the activity pulse itself lit; a pin a sketch drives as GPIO is left
- * alone. Same visible result as the 32U4, whose USB_Send() fails before it
- * reaches TXLED1 once the bus is gone. */
-void usb_cdc_on_bus_suspend(void) {
-    if (s_tx_pulse) { s_tx_pulse = 0; PORTA.OUTSET = TSURUGI_TXLED_bm; }  /* OFF */
-    if (s_rx_pulse) { s_rx_pulse = 0; PORTA.OUTSET = TSURUGI_RXLED_bm; }  /* OFF */
-}
-
-} /* extern "C" */
 
 #endif /* ARDUINO_AVR_TSURUGI */

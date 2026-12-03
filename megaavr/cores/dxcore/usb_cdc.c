@@ -203,7 +203,7 @@ static void perform_1200bps_reset(void) {
  * EP2 OUT (RX from host) — invoked from the TRNCOMPL ISR
  * ============================================================ */
 /* Activity-LED hooks: weak no-op defaults. Board variants with activity LEDs
- * (Tachi: PF3/PC3, Tsurugi: PA0/PA1) override these; boards without such LEDs
+ * (Tachi, Kunai) override these; boards without such LEDs (Tsurugi)
  * keep the no-ops. See usb_cdc.h. */
 __attribute__((weak)) void usb_cdc_on_rx_activity(void) { }
 __attribute__((weak)) void usb_cdc_on_tx_activity(void) { }
