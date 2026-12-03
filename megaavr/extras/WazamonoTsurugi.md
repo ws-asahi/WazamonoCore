@@ -9,9 +9,8 @@ Where the Uno R3 needed a separate USB-to-serial chip, Tsurugi's microcontroller
 Its USB functionality is close to that of the Leonardo, but due to hardware constraints the dedicated SPI header pins are not independent from GPIO.  
 It also carries a **DC jack input (up to 24 V) with a synchronous buck converter**, intended for industrial use.  
  
-This page is the documentation for Wazamono Tsurugi. For an overview of the core as a whole, see the [README](../../README.md).  
-**Status: prototype.** Pin definitions and the bootloader may change.  
- 
+This page is the documentation for Wazamono Tsurugi. For an overview of the core as a whole, see the [README](../../README.md).
+
 
 ---
 
@@ -62,21 +61,25 @@ The AVR64DU32 is a new-generation **AVRxt core** with built-in USB and stronger 
 | Item | Wazamono Tsurugi (AVR64DU32) | Arduino Uno R3 (ATmega328P) | Arduino Leonardo (ATmega32U4) |
 |------|------------------------------|------------------------------|------------------------------|
 | Core | AVRxt (improved instruction timing) | Classic AVR | Classic AVR |
-| Max. clock | 24 MHz | 16 MHz | 16 MHz |
+| Max. clock | **24 MHz** | 16 MHz | 16 MHz |
 | USB | Built into the MCU (no converter chip) | None (separate USB chip on the board) | Built into the MCU (no converter chip) |
-| Flash | 64 KB | 32 KB | 32 KB |
-| SRAM | 8 KB | 2 KB | 2.5 KB |
-| EEPROM | 256 B | 1 KB | 1 KB |
+| Flash | **64 KB** | 32 KB | 32 KB |
+| SRAM | **8 KB** | 2 KB | 2.5 KB |
+| EEPROM | 256 B | **1 KB** | **1 KB** |
 | USERROW | 512 B | - | - |
-| ADC | 10-bit 170 ksps, 21 ch | 10-bit 9.6 ksps, 6 ch | 10-bit 9.6 ksps, 12 ch |
+| ADC | **10-bit 170 ksps, 21 ch** | 10-bit 9.6 ksps, 6 ch | 10-bit 9.6 ksps, 12 ch |
 | Timers | 16-bit × 3 (TCA0 + TCB × 2) | 16-bit × 1 + 8-bit × 2 | 16-bit × 2 + 8-bit × 1 + 10-bit × 1 |
-| USART | 2 | 1 | 1 |
-| SPI | 2 (one can act as client) | 1 (no client mode) | 1 (no client mode) |
+| USART | **2** | 1 | 1 |
+| SPI | **2 (one can act as client)** | 1 (no client mode) | 1 (no client mode) |
 | I2C | 1 | 1 | 1 |
-| External interrupts | All pins | 2 | 4 | 
-| CCL (LUT) | 4 | None | None |
-| Event system | 6 ch | None | None |
-| Analog comparator (AC) | 1 | None | None |
+| External interrupts | **All pins** | 2 | 4 | 
+| CCL (LUT) | **4** | None | None |
+| Event system | **6 ch** | None | None |
+| Analog comparator (AC) | **1** | None | None |
+
+> 
+> Tsurugi comes out ahead in most respects, but it has less EEPROM.  
+> 
 
 ---
 
@@ -88,25 +91,29 @@ There are, however, a few areas where the AVR64DU32 comes out ahead.
 | Item | Wazamono Tsurugi (AVR64DU32) | Arduino Uno R4 (RA4M1) |
 |------|------------------------------|------------------------------|
 | Core | 8-bit AVRxt | 32-bit Arm Cortex-M4 |
-| Max. clock | 24 MHz | 48 MHz |
-| Operating voltage | 1.8–5.5 V | 1.6–5.5 V |
+| Max. clock | 24 MHz | **48 MHz** |
+| Clock stability | **Crystal, ±0.05%** | No crystal, ±1% |
+| Power supply | **Buck converter + LDO** | Buck converter only |
 | USB | Built into the MCU (no converter chip) | Built into the MCU (no converter chip) |
-| Flash | 64 KB | 256 KB |
-| SRAM | 8 KB | 32 KB |
+| Flash | 64 KB | **256 KB** |
+| SRAM | 8 KB | **32 KB** |
 | EEPROM | 256 B | None (8 KB data flash, emulated by the core) |
 | ADC | 10-bit 170 ksps, 21 ch | 14-bit, 18 ch |
-| DAC | None | 12-bit × 1 |
-| Timers | 16-bit × 3 (TCA0 + TCB × 2) | 32-bit × 2 + 16-bit × 6 (GPT) + 16-bit × 2 (AGT) |
-| USART | 2 | 4 (SCI) |
-| SPI | 2 (1 can act as client) | 2 (both can act as client) + 4 (SCI) |
-| I2C | 1 | 2 + 4 (SCI) |
+| DAC | None | **12-bit × 1** |
+| Timers | 16-bit × 3 (TCA0 + TCB × 2) | **32-bit × 2 + 16-bit × 6 (GPT) + 16-bit × 2 (AGT)** |
+| USART | 2 | **4 (SCI)** |
+| SPI | 2 (1 can act as client) | **2 (both can act as client) + 4 (SCI)** |
+| I2C | 1 | **2 + 4 (SCI)** |
 | External interrupts | **All pins** | 12 |
 | CCL (LUT) | **4** | None |
 | Event system | 6 ch | Yes (ELC) |
-| Analog comparator (AC) | 1 | 2 (ACMPLP) |
+| Analog comparator (AC) | 1 | **2 (ACMPLP)** |
 | GPIO drive capability | **20 mA** | 4–8 mA / only part 20mA |
 
-<sub>RA4M1 figures are from the Renesas RA4M1 Group Datasheet (R01DS0355) for the 64-pin R7FA4M1AB3CFM used on the Uno R4.</sub>
+> 
+> The Uno R4 comes out ahead in most respects, but Tsurugi is better in the stability of the operating clock when USB is not connected (the Uno R4 has no external oscillator)  
+> and, thanks to its power supply design, in the stability and channel count of analog input.  
+> 
 
 ---
 
@@ -122,7 +129,8 @@ There are, however, a few areas where the AVR64DU32 comes out ahead.
 - **Drive capability per pin** — The robust AVR I/O can source/sink in the 20 mA class.  
 - **Additional UART** — Two hardware UARTs are available.  
 - **RS-422/485** — RS-485 communication is possible using the USART (an external transceiver chip is required).  
-- **Wide input voltage range** — Up to 24 V can be fed through the DC jack; the on-board buck converter generates 5 V.  
+- **Wide input voltage range** — Up to **24 V DC** can be fed through the DC jack; the on-board buck converter generates 5.5 V at 1 A,  
+and an LDO then steps it down, keeping the 5 V rail highly stable.
 
 ---
 
@@ -203,8 +211,6 @@ The layout therefore differs considerably from the Leonardo.
 >  
 > **AREF can be used as GPIO D20 / A20 or as the SPI SS (client side).**  
 > These functions are mutually exclusive.  
->  
-> **PA0 / PA1 carry the 24 MHz crystal** and have no Arduino pin number (see [Clock](#clock)).  
 >  
 
 ---
@@ -307,13 +313,6 @@ The layout therefore differs considerably from the Leonardo.
 
 ## Clock
 
-- Tsurugi carries a **24 MHz crystal** (X1, Epson TSX-3225) on PA0 / PA1 (XTALHF1 / XTALHF2). It is the **default system clock**; the internal OSCHF can be selected instead (see the options below).
-- The 48 MHz USB clock (CLK_USB) is generated by the internal PLL48M from the internal OSCHF, independently of the crystal. While USB is connected, OSCHF tracks the USB SOF (a 1 ms signal timed by the host's crystal), so USB works to specification with either clock option (see "Measured auto-tune behaviour" below).
-
----
-
-### On-board crystal
-
 | Item | Value |
 |------|-------|
 | Part | Epson TSX-3225, 24 MHz (X1E0000210127) |
@@ -321,13 +320,16 @@ The layout therefore differs considerably from the Leonardo.
 | Frequency vs. temperature | ±20 ppm, −40 to +85 °C |
 | Internal oscillator, for comparison | ±2% guaranteed by the datasheet; see the measurements below |
 
-<sub>Crystal figures are the manufacturer's specification for the crystal alone; aging and the board's load capacitance add to them. The frequency of the assembled board has not been characterised yet.</sub>
-
-- **PA0 / PA1 belong to the crystal under every clock option.** They have no Arduino pin number and cannot be used as GPIO, even when an internal clock is selected, because the crystal and its load capacitors stay connected to them.  
-- **Start-up:** as on every AVR DU, the MCU comes out of reset on the internal oscillator (4 MHz) and the core switches to the crystal before `setup()` runs. The bootloader always runs on the internal oscillator.  
-- **The auto-tune steps described below do not reach the system clock** while the crystal is selected: `millis()`, PWM, UART and CLKOUT are timed by the crystal, and only the USB clock follows OSCHF.  
-- **If the crystal does not start,** the sketch does not run and LED_BUILTIN (D13) repeats a pattern with **three** short flashes; if it stops during operation (clock failure detection), the pattern has **four** short flashes. See [Ref_Clocks.md](Ref_Clocks.md#blink-codes-dxcore-only).  
-  The board can still be re-programmed in that state: double-tap the reset button to enter the bootloader, then upload with one of the internal clock options.  
+- Tsurugi carries a **24 MHz crystal** (X1, Epson TSX-3225) on PA0 / PA1 (XTALHF1 / XTALHF2).  
+It is the **default system clock**; the internal OSCHF can be selected instead (see the options below).
+- As on every AVR DU, the MCU comes out of reset on the internal oscillator (4 MHz) and the core switches to the crystal before `setup()` runs.  
+The bootloader always runs on the internal oscillator.  
+- **The auto-tune steps described below do not reach the system clock while the crystal is selected.**  
+`millis()`, PWM, UART and CLKOUT are timed by the crystal, and only the USB clock follows OSCHF.  
+- **If the crystal does not start,** the sketch does not run and LED_BUILTIN (D13) repeats a pattern with **three** short flashes.  
+If it stops during operation (clock failure detection), the pattern has **four** short flashes.  
+See [Ref_Clocks.md](Ref_Clocks.md#blink-codes-dxcore-only) for details.  
+The board can still be re-programmed in that state: double-tap the reset button to enter the bootloader, then upload with one of the internal clock options.  
 
 ---
 
@@ -352,8 +354,6 @@ all three boards stayed within ±0.12% (USB full speed allows ±0.25%).
 - **Correction happens in steps.** One step is about 0.07% (up) / about 0.04% (down), so while USB is connected,  
 frequency steps of this size can occur at any time.  
 That is far too small to affect `millis()` or UART, but take it into account where short-term frequency stability itself matters.  
-- **Without USB there is no tracking.** The internal oscillator runs faster as it warms, by about +0.015 to +0.035% per °C (from the change in the sensor reading).  
-That is ample for UART (tolerance roughly ±2%), but not for applications that need absolute frequency accuracy.  
 
 ---
 
@@ -363,7 +363,7 @@ Five settings are available under **Tools > Clock Speed** in the Arduino IDE.
 
 | Menu | F_CPU | Typical use |
 |------|-------|-------------|
-| 24 MHz crystal (on-board X1) (default) | 24 MHz | Normal use; frequency accuracy of the crystal |
+| 24 MHz external (default) | 24 MHz | Normal use; frequency accuracy of the crystal |
 | 24 MHz internal | 24 MHz | Running without the crystal (see the note below) |
 | 20 MHz internal | 20 MHz | Timing compatibility with 20 MHz AVRs (e.g. ATtiny) |
 | 16 MHz internal | 16 MHz | Timing compatibility with classic AVR (16 MHz), lower power |
@@ -376,7 +376,7 @@ Five settings are available under **Tools > Clock Speed** in the Arduino IDE.
 > `millis()` / `micros()` work correctly with every option.  
 > On-hardware testing has been done mainly at 24 MHz.  
 >  
-> The internal options do not use the crystal at all: the oscillator driver stays off and PA0 / PA1 are left as inputs.  
+> The internal options do not use the crystal at all.
 > They are the ones to choose for the lower speeds, and for a sketch that has to keep running if the crystal fails.  
 >  
 
@@ -384,17 +384,18 @@ Five settings are available under **Tools > Clock Speed** in the Arduino IDE.
 
 ## Power
 
-Tsurugi has **two power inputs**, either of which can supply the 5 V rail.
+Tsurugi has **two power inputs**, either of which provides an operating voltage close to 5 V.
 
 - **USB-C (5 V):** Protected against reverse current by an ideal diode; supplies 5 V without damaging the host.
-- **DC jack (up to 24 V):** Fed through a 5.5/2.1 mm DC jack, protected against reverse polarity by a Schottky diode, then a **synchronous buck converter** generates 5 V DC at 600 mA.
-- **3.3 V (for shield pins):** On-board LDO.
+- **DC jack (up to 24 V):** Fed through a 5.5/2.1 mm DC jack, protected against reverse polarity by a Schottky diode, stepped down to 5.5 V by a **synchronous buck converter**,  
+then regulated by an LDO to **5 V DC at 1 A**.  
+- On the AVR DU, **the VCC voltage normally serves directly as the analog input reference**, so routing the supply through an LDO keeps analog input stable.  
+- **3.3 V (for shield pins):** An on-board LDO generates **3.3 V at 700 mA**.
 
->  
-> On paper the +5 V supply capability is below the Uno R3 (5 V, 1 A), but when powered from 9 V or more the Uno R3 / Leonardo lose capacity to heat.  
-> Tsurugi's buck converter delivers a stable 600 mA at any input voltage, so above 9 V the situation reverses in Tsurugi's favor.  
-> Around 7 V it stays below the Uno R3's capacity.  
->  
+> 
+> 5 V / 3.3 V can also be fed in from outside.  
+> If only 3.3 V is supplied, the MCU does not start because it runs from the 5 V supply, but the power LED lights.  
+> 
 
 ---
 
@@ -406,10 +407,6 @@ Tsurugi has **two power inputs**, either of which can supply the 5 V rail.
 | LED_BUILTIN | White | D13 (active-HIGH) | User LED (the core uses it only for the clock-failure blink code) |
 | Reset | RESET | Tactile switch |
 
->  
-> Tsurugi has **no TX / RX activity LEDs**: their pins (PA0 / PA1) carry the 24 MHz crystal.  
-> `LED_BUILTIN_TX` / `LED_BUILTIN_RX`, `TXLED0/1` / `RXLED0/1` and `D30` / `D31` are therefore not defined on this board.  
-> A sketch written for the Leonardo / Pro Micro that uses them can guard the code with `#ifdef LED_BUILTIN_TX`.  
 >  
 > LED_BUILTIN (D13) is shared with SPI SCK, so, as on the Uno R3, the LED flickers with SCK traffic while SPI is in use.  
 >  
