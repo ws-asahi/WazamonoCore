@@ -88,7 +88,7 @@ It can also **switch between 5 V and 3.3 V operation on the same board**.
 - **Additional UART** — Two hardware UARTs are available.  
 - **RS-422/485** — RS-485 communication is possible using the USART (an external transceiver chip is required).  
 - **Multiple operating voltages** — Thanks to the AVRxt core, 5 V or 3.3 V can be selected **without changing any peripheral components**.  
-- **Wide input voltage range** — The RAW pin is replaced by a VIN pin that accepts up to **24 V DC**; the on-board buck converter generates 5 V at 700 mA.  
+- **Wide input voltage range** — The RAW pin is replaced by a VIN pin that accepts up to **24 V DC**; the on-board buck converter generates 5 V at 600 mA.  
 Compared with a typical Pro Micro, this gives both a higher supply capability and better power efficiency.
 
 ---
@@ -326,9 +326,9 @@ Four settings are available under **Tools > Clock Speed** in the Arduino IDE.
 ## Power
 
 - **USB-C (5 V):** Protected against reverse current by an ideal diode; supplies 5 V without damaging the host.
-- **VIN input (5.5–24 V):** Fed through the VIN pin that replaces RAW, protected against reverse polarity by a Schottky diode, then an on-board buck converter with integrated inductor generates **5 V at 700 mA**.  
+- **VIN input (5.5–24 V):** Fed through the VIN pin that replaces RAW, protected against reverse polarity by a Schottky diode, then an on-board buck converter with integrated inductor generates **5 V at 600 mA**.  
 For reference, the LDO on the Pro Micro is rated 500 mA peak / 200 mA continuous.  
-- **3.3 V:** An on-board LDO generates **3.3 V at 700 mA**.
+- **3.3 V:** An on-board LDO generates **3.3 V at 600 mA**.
 - **Voltage selection:** Jumper pad **JP1** selects VCC as 5 V or 3.3 V.  
 The AVR64DU32 runs at 24 MHz across the full 3.3–5 V range.  
 - The Pro Micro (ATmega32U4) is forced to 8 MHz at 3.3 V; Tachi has no such restriction.  
