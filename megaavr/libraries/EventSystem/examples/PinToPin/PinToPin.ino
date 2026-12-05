@@ -24,7 +24,7 @@
  *              PORTF: D7  D8  A0  A1  A2  A3
  *   Kunai      PORTA: D1  D4  D5  D6  D7  D8  D9  D10
  *              PORTC: D0
- *              PORTD: D2  D3  D11 D12
+ *              PORTD: D2  D3  D13 (the on-board LED)
  * Example: on Kunai, D8 and D9 as sources works; adding D10 (a third PORTA
  * pin) makes that connect() return false.
  *

@@ -13,7 +13,7 @@ REM    board             MCU         LED   pol       VREG  USB ident (VID:PID)
 REM    ----------------  ----------  ----  --------  ----  -------------------
 REM    Wazamono Tachi    avr64du32   PF3   act-LOW   0     0x1209:0x0005
 REM    Wazamono Tsurugi  avr64du32   PD6   act-HIGH  0     0x1209:0x0007
-REM    Wazamono Kunai    avr32du20   PD4   act-LOW   0     0x1209:0x0009
+REM    Wazamono Kunai    avr32du20   PD5   act-LOW   0     0x1209:0x0009
 REM
 REM    - LED pin     : LED_PORT / LED_PIN
 REM    - LED polarity: LED_AH=1 (active-HIGH) | LED_AL=1 (active-LOW)
@@ -22,7 +22,11 @@ REM    - USB identity: BOARD=TACHI | TSURUGI  (selects PID + product string)
 REM
 REM  Tachi's LED (PF3 = D17, LED_BUILTIN = RX LED, rev.4) is active-LOW;
 REM  Tsurugi's LED (PD6 = D13, op-amp buffered) is active-HIGH (Arduino Uno
-REM  convention). Each board passes its polarity explicitly below. All boards
+REM  convention). Kunai's LED (PD5 = D13 = LED_BUILTIN, board Rev.0.3) is wired
+REM  +3V3 - LED - resistor - pin, i.e. active-LOW at the pin; the core inverts
+REM  the pin with PINnCTRL.INVEN so that sketches see HIGH = lit, the bootloader
+REM  does not, so it is built active-LOW here.
+REM  Each board passes its polarity explicitly below. All boards
 REM  Tachi/Kunai feed VUSB from an external 3.3 V LDO (VREG=0); the Tsurugi
 REM  uses the internal USB regulator at VDD = 5 V (VREG=1, power config 5b).
 REM
@@ -80,7 +84,7 @@ if not defined MAKE set MAKE=make
 REM            class             mcu        LEDport LEDpin board     LEDpol(AH|AL) VREG(0|1)
 call :build wazamonotachi     avr64du32  PORTF   3      TACHI   AL 0
 call :build wazamonotsurugi   avr64du32  PORTD   6      TSURUGI AH 1
-call :build wazamonokunai     avr32du20  PORTD   4      KUNAI   AL 0
+call :build wazamonokunai     avr32du20  PORTD   5      KUNAI   AL 0
 
 echo.
 echo === collecting hex files into ..\hex\ ===

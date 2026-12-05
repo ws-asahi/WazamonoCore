@@ -11,12 +11,17 @@
 #    ----------------  ----------  ----  --------  ----  -------------------
 #    Wazamono Tachi    avr64du32   PF3   act-LOW   0     0x1209:0x0005
 #    Wazamono Tsurugi  avr64du32   PD6   act-HIGH  1     0x1209:0x0007
-#    Wazamono Kunai    avr32du20   PD4   act-LOW   0     0x1209:0x0009
+#    Wazamono Kunai    avr32du20   PD5   act-LOW   0     0x1209:0x0009
 #
 #    Tachi and Kunai feed VUSB from an external 3.3 V LDO (VREG=0);
 #    the Tsurugi runs VDD = 5 V and uses the internal USB regulator
 #    (VREG=1, power configuration 5b) - which also lets an AVR64DU32
 #    Curiosity Nano run the stock Tsurugi build without the J114 jumper.
+#
+#    Kunai's LED (PD5 = D13 = LED_BUILTIN, board Rev.0.3) is wired
+#    +3V3 -> LED -> resistor -> pin, i.e. active-LOW at the pin. The core
+#    inverts the pin with PINnCTRL.INVEN so that sketches see HIGH = lit;
+#    the bootloader does not, so it is built active-LOW here.
 #
 #    - LED pin     : LED_PORT / LED_PIN
 #    - LED polarity: LED_AH=1 (active-HIGH) | LED_AL=1 (active-LOW)
@@ -119,7 +124,7 @@ build() {            # $1=class  $2=mcu  $3=LEDport  $4=LEDpin  $5=board  $6=LED
 #     class             mcu        LEDport LEDpin board     LEDpol(AH|AL) VREG
 build wazamonotachi   avr64du32   PORTF   3      TACHI     AL            0
 build wazamonotsurugi avr64du32   PORTD   6      TSURUGI   AH            1
-build wazamonokunai   avr32du20   PORTD   4      KUNAI     AL            0
+build wazamonokunai   avr32du20   PORTD   5      KUNAI     AL            0
 
 echo ""
 echo "=== collecting hex files into ../hex/ ==="

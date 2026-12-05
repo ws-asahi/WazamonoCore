@@ -252,7 +252,7 @@ wazamonokunai.menu.usbeps.ep16=16 (EP0-EP15, extended)
 wazamonokunai.menu.usbeps.ep16.build.usbepflags=-DUSB_EP_SLOTS=16
 # Force-link the variant init TU (variants/WazamonoKunai/wazamono_kunai_init.cpp).
 # Arduino archives variant objects into core.a, so its strong initVariant() (which
-# selects TWI0 ALT3 so I2C lands on PA0/PA1 = D4/D5) would otherwise be dropped
+# sets up LED_BUILTIN: PD5 = D13, inverted so that HIGH = lit) would otherwise be dropped
 # (core main.cpp has a weak initVariant). -u pulls the member; the marker symbol
 # is defined in that file.
 wazamonokunai.compiler.c.elf.extra_flags=-Wl,-u,wazamono_kunai_variant_keep

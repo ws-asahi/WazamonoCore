@@ -15,18 +15,32 @@
  *      without a referenced symbol the archive member would be silently
  *      dropped at link time. boards.txt passes -Wl,-u,wazamono_kunai_variant_keep,
  *      which forces this translation unit in.
- *   2. The USB-CDC activity LEDs (XIAO numbering: TX = D11, RX = D12):
- *        PD4 (D11) = LED_BUILTIN, doubles as the CDC TX activity LED
- *        PD5 (D12) = CDC RX activity LED
- *      Both active-LOW (matching the bootloader's PD4 blink polarity).
- *      usb_cdc.c publishes weak no-op hooks (usb_cdc_on_rx_activity /
- *      usb_cdc_on_tx_activity / usb_cdc_on_led_tick, the last called from the
- *      USB SOF path roughly every 1 ms); the strong definitions below
- *      override them - the same arrangement as the Wazamono Tachi.
+ *   2. LED_BUILTIN = PD5 = D13, the user LED of board Rev.0.3.
+ *      Circuit: +3V3 -> LED -> 5.1 kohm -> PD5. The pin sinks the LED current,
+ *      so the circuit is active-LOW: a LOW level at the pin lights the LED.
+ *      Sketches expect the Arduino Uno polarity (HIGH = lit), so initVariant()
+ *      sets PORTD.PIN5CTRL.INVEN. With INVEN = 1 "input and output values are
+ *      inverted" for that pin (DS40002576B 18.5.16; 18.3.2.3: PORTx.IN / OUT /
+ *      OUTSET / OUTTGL operate inverted), which covers every access path at
+ *      once: digitalWrite(), digitalWriteFast(), digitalRead() and direct
+ *      PORTD / VPORTD register writes all see HIGH = lit.
+ *      The LED is a plain user LED. The USB-CDC TX/RX activity LEDs that board
+ *      rev0.2 had on PD4/PD5 are gone, so this file no longer overrides the
+ *      usb_cdc_on_* hooks (the weak no-ops in usb_cdc.c apply).
+ *   3. PD4, which is not connected on the board: its digital input buffer is
+ *      switched off so the floating pad cannot draw input-stage current
+ *      (DS40002576B 18.3.2.3, ISC = INPUT_DISABLE).
  *
- * The LEDs are initialized OFF (driven HIGH, active-LOW) and set as outputs in
- * initVariant(). A sketch that takes D11/D12 over as GPIO simply fights the
- * short activity pulses; digitalWrite works normally between them.
+ * LED_BUILTIN is handed to the sketch as an OUTPUT that is LOW (LED off):
+ * left as an input, the pin would hang on the 3.3 V rail through the dark
+ * LED at an undefined level. pinMode(LED_BUILTIN, OUTPUT) in a sketch is
+ * therefore optional, and harmless.
+ *
+ * INVEN lives in PINnCTRL, which every reset clears, and the bootloader runs
+ * before this code - it drives PD5 without INVEN, as an active-LOW pin
+ * (build_wazamono.sh/.bat: PORTD 5 AL). pinMode(), digitalWrite() and
+ * attachInterrupt() change only the pull-up / ISC bits of PINnCTRL and keep
+ * INVEN; pinConfigure(LED_BUILTIN, PIN_INVERT_OFF) removes it on request.
  */
 
 #include <Arduino.h>
@@ -35,47 +49,18 @@
 
 extern "C" { __attribute__((used)) char wazamono_kunai_variant_keep = 0; }
 
-#define KUNAI_TXLED_bm  PIN4_bm   /* PD4 = D11 (also LED_BUILTIN) */
-#define KUNAI_RXLED_bm  PIN5_bm   /* PD5 = D12 */
-
-/* One-shot length in SOF ticks (~ms), = 32U4 TX_RX_LED_PULSE_MS (Tachi parity). */
-#define KUNAI_LED_PULSE  100
-
-static volatile uint8_t s_rx_pulse = 0;
-static volatile uint8_t s_tx_pulse = 0;
+#define KUNAI_LED_bm  PIN5_bm   /* PD5 = D13 = LED_BUILTIN */
 
 void initVariant(void) {
-  PORTD.OUTSET = KUNAI_RXLED_bm | KUNAI_TXLED_bm;   /* OFF first (active-LOW) */
-  PORTD.DIRSET = KUNAI_RXLED_bm | KUNAI_TXLED_bm;   /* then output */
+  /* PD5 arrives here as an input: either straight from reset, or released by
+   * the bootloader, which leaves OUT = 1 behind (its active-LOW "off"). Invert
+   * first, then load a logical LOW, then enable the driver - the pin goes from
+   * high-impedance straight to a driven HIGH level, so the LED never flashes. */
+  PORTD.PIN5CTRL = PORT_INVEN_bm;               /* HIGH = lit from here on */
+  PORTD.OUTCLR   = KUNAI_LED_bm;                /* logical LOW = LED off   */
+  PORTD.DIRSET   = KUNAI_LED_bm;                /* then output             */
+
+  PORTD.PIN4CTRL = PORT_ISC_INPUT_DISABLE_gc;   /* PD4: not connected      */
 }
-
-extern "C" {
-
-void usb_cdc_on_rx_activity(void) {
-  PORTD.OUTCLR = KUNAI_RXLED_bm;        /* ON (active-LOW) */
-  s_rx_pulse = KUNAI_LED_PULSE;
-}
-
-void usb_cdc_on_tx_activity(void) {
-  PORTD.OUTCLR = KUNAI_TXLED_bm;        /* ON (active-LOW) */
-  s_tx_pulse = KUNAI_LED_PULSE;
-}
-
-void usb_cdc_on_led_tick(void) {
-  if (s_rx_pulse && !--s_rx_pulse) PORTD.OUTSET = KUNAI_RXLED_bm;  /* OFF */
-  if (s_tx_pulse && !--s_tx_pulse) PORTD.OUTSET = KUNAI_TXLED_bm;  /* OFF */
-}
-
-/* Bus suspended (cable pulled or host asleep - DS40002548B 28.4.10): SOFs stop,
- * so a one-shot that is still running would never expire. Put out only an LED
- * that the activity pulse itself lit; a pin a sketch drives as GPIO (here
- * LED_BUILTIN is the TX LED) is left alone. Same visible result as the 32U4, whose USB_Send() fails before it
- * reaches TXLED1 once the bus is gone. */
-void usb_cdc_on_bus_suspend(void) {
-    if (s_tx_pulse) { s_tx_pulse = 0; PORTD.OUTSET = KUNAI_TXLED_bm; }  /* OFF */
-    if (s_rx_pulse) { s_rx_pulse = 0; PORTD.OUTSET = KUNAI_RXLED_bm; }  /* OFF */
-}
-
-} /* extern "C" */
 
 #endif /* ARDUINO_AVR_KUNAI */
