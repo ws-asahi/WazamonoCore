@@ -92,7 +92,7 @@ AVR32DU20 は **8-bit の AVRxt コア**で、演算性能やメモリ容量で�
 - **メモリと演算性能は SAMD21 が上**(SAMD21 はシンプルな演算性能で数倍、メモリ容量も 8 倍)。
 - **ADC は 10-bit**(SAMD21 は 12-bit ADC)。また一部ピンで ADC を搭載しません。
 - **PWM は 8-bit で 7 点まで、DAC なし**(SAMD21 は 全ピンで PWM 対応 + D0 に 10-bit DAC)。
-- **LED_BUILTINが無い** (ピン不足による削減)。Tx / Rx LED をユーザー LED として駆動できます。
+- **Tx / Rx LED が無い**。スケッチから制御できる LED は LED_BUILTIN(D13)のみです。
 
 ---
 
@@ -132,7 +132,7 @@ Seeeduino XIAO と同じ番号付けです。
 ただし SAMD21 とは異なり一部の GPIO は PWM や ADC の機能を持ちません。  
 PWM 非対応：D1, D3, D8  
 ADC 非対応：D6, D7  
-またハードウェア上の制約により独立した LED_BUILTIN がありません。  
+D13 は基板上の LED(LED_BUILTIN)で、ヘッダピンはありません。  
 
 | ピン名 | MCU | ピン別名 | ADC ch | 主な機能 |
 |----|-----|--------------|--------|----------|
@@ -147,8 +147,7 @@ ADC 非対応：D6, D7
 | D8 | PA6 | A8 | AIN26 | **SCK**(SPI) |
 | D9 | PA5 | A9 | AIN25 | ~PWM(TCA0 WO5) / **MISO**(SPI) |
 | D10 | PA4 | A10 | AIN24 | ~PWM(TCA0 WO4) / **MOSI**(SPI)  |
-| D11 | PD4 | A11 | AIN4 | **LED_BUILTIN** / **LED_BUILTIN_TX**(USB-CDCと連動)|
-| D12 | PD5 | A12 | AIN5 | **LED_BUILTIN_RX**(USB-CDCと連動) |
+| D13 | PD5 | — | AIN5 | **LED_BUILTIN**(基板上のユーザー LED、HIGH で点灯。ヘッダピンなし)|
 
 > 
 > **D0 / D2 の PWM は択一**です。  
@@ -160,8 +159,8 @@ ADC 非対応：D6, D7
 > **D3 は AREFとして使用できます**。  
 > AREF として使用する時は他の用途には使用できません。  
 >
-> D11, D12は物理ピンを持ちません。  
-> また D13 はピン不足のため非実装です。  
+> D13 はヘッダピンを持たず、基板上の LED だけを駆動します。  
+> D11, D12 は存在しません。`D11` / `D12` は未定義で、ピン番号 11 / 12 への書き込みは無視されます。  
 > 
 
 ---
@@ -322,20 +321,19 @@ Arduino IDE の「ツール > Clock Speed」で次の 4 つを選べます。
 | 部品 | 色 | 接続 | 用途 |
 |------|----|----|------|
 | 電源 LED | 緑 | 電源ライン | 通電表示 |
-| LED_BUILTIN_TX | 赤 | D11(Active-LOW) | USB-CDC 送信アクティビティ |
-| LED_BUILTIN_RX | 赤 | D12(Active-LOW) | USB-CDC 受信アクティビティ |
-| LED_BUILTIN | - | D11(Active-LOW) | 実体は無いが互換性のため TX に振り替えられる |
+| LED_BUILTIN | 白 | D13(HIGH で点灯) | ユーザー LED |
 | リセット | RESET | タクトスイッチ |
 
 > 
-> Rx / Tx LED は CDC 受信の瞬間に約 100ms のパルスで点灯し、スケッチからの `digitalWrite(D11, ...)` と共存します。  
+> LED_BUILTIN(D13)はユーザー LED です。`digitalWrite(LED_BUILTIN, HIGH)` で点灯、`LOW` で消灯します。  
+> コアはこのピンを「出力・消灯」の状態でスケッチに渡すので、`pinMode(LED_BUILTIN, OUTPUT)` は省略できます。  
 >  
-> Pro Micro 系スケッチ互換の `TXLED1`/`TXLED0`/`RXLED1`/`RXLED0` マクロ(1=点灯、0=消灯)も定義済みです。  
-> USB-CDC の通信中は約 100ms のアクティビティパルスが variant 側から上書きされます。  
-> Tx LED が示すのはホストが受け取れるデータだけです。ポート未オープン(DTR なし)やバスのサスペンド中(ケーブル抜去・ホストのスリープ)は `Serial` への書き込みを捨て、バスが止まった時点で残っているパルスは即座に終了するので、Leonardo / Pro Micro と同様、ケーブルを抜いた後に LED が点いたままになることはありません。  
+> LED は 3.3V ラインから給電され、MCU のピン(PD5)が電流を吸い込む接続です。そのため JP1 がどちらの設定でも明るさは変わりません。  
+> ピン単体で見ると回路は Active-LOW ですが、コアがピンを反転(`PORTD.PIN5CTRL` の INVEN)しているため、`digitalWrite()`・`digitalRead()`・`PORTD` / `VPORTD` の直接操作のいずれでも「HIGH で点灯」になります。  
+> `pinConfigure(LED_BUILTIN, PIN_INVERT_OFF)` を呼ぶか `PORTD.PIN5CTRL` を上書きすると、元の Active-LOW の動作に戻ります。  
 >  
-> ハードウェア仕様上の制約から LED_BUILTIN(D13) は実装されていません。  
-> 互換性のため LED_BUILTIN は D11 に接続されています。
+> USB-CDC の Tx / Rx アクティビティ LED はありません。`LED_BUILTIN_TX` / `LED_BUILTIN_RX` は未定義です(試作 rev0.2 では D11 / D12 に搭載していました)。  
+> USB ブートローダーは、書き込み待ちの間この LED を点滅させます。
 >
 
 ---
@@ -376,7 +374,7 @@ Arduino IDE の「ツール > Clock Speed」で次の 4 つを選べます。
 
 XIAOと比較して以下の機能が異なります。  
 
-- **LED_BUILTIN なし** : 独立した LED が無く 代わりに TX LED が動作します。
+- **Tx / Rx LED なし** : LED_BUILTIN は XIAO と同じ D13 ですが、XIAO の Tx / Rx LED(ピン 11 / 12)に相当するものはありません。
 - **SWCLK / SWDIO なし** : USB 端子裏のパッドがSWCL, SWDIOではなく、代わりに UPDI と HV RESET (UPDI v2 用パッド) になっています。
 - **5V動作が可能** : 5V 動作時には XIAO の 3.3V 供給ピンに 5V が供給されるため、耐圧 3.3V の周辺機器は破壊される可能性があります。
 - **PWM は最大7系統** : D1, D3, D8 は PWM 非対応。D0 と D2 の PWM は排他式(TCB1 の 1 波形を共用、`tone()` とも共用)。

@@ -20,6 +20,19 @@ The production Tsurugi board carries a 24 MHz crystal (X1, Epson TSX-3225 X1E000
 
 Compile-checked for all five clock options; **not yet run on the crystal-equipped board**.
 
+### Kunai: board Rev.0.3 - LED_BUILTIN on D13, TX / RX LEDs removed
+
+Board Rev.0.3 replaces the two USB-CDC activity LEDs of rev0.2 (PD4 / PD5 = D11 / D12) with one user LED on PD5. PD4 is no longer connected.
+
+- **`LED_BUILTIN` is now D13 (PD5), a user LED that lights on HIGH** (`variants/WazamonoKunai/pins_arduino.h`, `wazamono_kunai_init.cpp`). The LED is wired +3V3 -> LED -> resistor -> pin, i.e. active-LOW at the pin; `initVariant()` sets `PORTD.PIN5CTRL` INVEN (DS40002576B 18.5.16), so `digitalWrite(LED_BUILTIN, HIGH)` lights it and `digitalRead()` returns the value written. The pin is handed to the sketch as an output with the LED off. Previously `LED_BUILTIN` was D11 (PD4, shared with the TX LED) and lit on LOW - **a sketch that lit the LED with LOW must be changed**.
+- **`D11` / `D12`, `A11` / `A12`, `AIN4`, `LED_BUILTIN_TX` / `LED_BUILTIN_RX` are no longer defined on Kunai**, and the activity-LED driver is removed from `wazamono_kunai_init.cpp` (the core's weak no-op CDC hooks are used). Pin numbers 11 and 12 are gaps: writing to them is ignored. PD4 keeps table index 14 as `NOT_A_PIN`, with its digital input buffer switched off.
+- **`Serial1.swap(3)` is no longer offered on Kunai**: USART0 ALT3 is TX = PD4 (not connected) / RX = PD5 (the LED).
+- **The USB bootloader blinks PD5 instead of PD4** (`build_wazamono.sh` / `.bat`, `bootloaders/hex/usbcdcboot_wazamonokunai.hex` rebuilt with avr-gcc 15.2.0-wazamono2; still active-LOW at the pin, as the bootloader does not use INVEN). **Re-burn the bootloader on Kunai** to get its LED indication on the new LED; the old bootloader still uploads, but blinks a pin with nothing on it. The Tachi and Tsurugi hex files are unchanged.
+- On a rev0.2 board the former RX LED (PD5) becomes `LED_BUILTIN` and the former TX LED (PD4) stays dark.
+- Documentation (`WazamonoKunai.md` / `.ja.md`): pin table, LED section and XIAO comparison updated.
+
+Compile-checked (24 MHz and 12 MHz clock options); **not yet run on a Rev.0.3 board**.
+
 ### USB CDC
 
 - **TX activity LED stayed lit after the USB cable was unplugged, and `Serial` output went to a host that was not there** (`usb_cdc.c`, `usb_core.c`, the three variant `*_init.cpp`). Two departures from the 32U4 core (ArduinoCore-avr `CDC.cpp` / `USBCore.cpp`) that the Leonardo-style activity LEDs are modelled on:

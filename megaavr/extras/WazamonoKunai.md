@@ -92,7 +92,7 @@ It can also **switch between 5 V and 3.3 V operation on the same board**.
 - **The SAMD21 has more memory and compute performance** (several times faster in simple arithmetic, 8× the memory).
 - **The ADC is 10-bit** (the SAMD21 has a 12-bit ADC), and some pins have no ADC.
 - **PWM is 8-bit on up to 7 pins, and there is no DAC** (the SAMD21 has PWM on every pin plus a 10-bit DAC on D0).
-- **No dedicated LED_BUILTIN** (dropped due to the pin budget). The TX / RX LEDs can be driven as user LEDs.
+- **No TX / RX LEDs.** The one LED a sketch controls is LED_BUILTIN (D13).
 
 ---
 
@@ -132,7 +132,7 @@ The numbering matches the Seeeduino XIAO.
 Unlike the SAMD21, however, some GPIOs lack PWM or ADC.  
 No PWM: D1, D3, D8  
 No ADC: D6, D7  
-Due to hardware constraints there is also no independent LED_BUILTIN.  
+D13 is the on-board LED (LED_BUILTIN) and has no header pin.  
 
 | Pin | MCU | Alias | ADC ch | Main functions |
 |-----|-----|-------|--------|----------------|
@@ -147,8 +147,7 @@ Due to hardware constraints there is also no independent LED_BUILTIN.
 | D8 | PA6 | A8 | AIN26 | **SCK** (SPI) |
 | D9 | PA5 | A9 | AIN25 | ~PWM (TCA0 WO5) / **MISO** (SPI) |
 | D10 | PA4 | A10 | AIN24 | ~PWM (TCA0 WO4) / **MOSI** (SPI)  |
-| D11 | PD4 | A11 | AIN4 | **LED_BUILTIN** / **LED_BUILTIN_TX** (driven by USB-CDC activity) |
-| D12 | PD5 | A12 | AIN5 | **LED_BUILTIN_RX** (driven by USB-CDC activity) |
+| D13 | PD5 | — | AIN5 | **LED_BUILTIN** (on-board user LED, lit by HIGH; no header pin) |
 
 > 
 > **PWM on D0 / D2 is mutually exclusive.**  
@@ -160,8 +159,8 @@ Due to hardware constraints there is also no independent LED_BUILTIN.
 > **D3 can be used as AREF.**  
 > While it serves as AREF it cannot be used for anything else.  
 >
-> D11 and D12 have no physical pin.  
-> D13 is not implemented due to the pin budget.  
+> D13 has no header pin; it only drives the on-board LED.  
+> D11 and D12 do not exist: `D11` / `D12` are not defined, and writes to pin numbers 11 / 12 are ignored.  
 > 
 
 ---
@@ -323,20 +322,19 @@ Four settings are available under **Tools > Clock Speed** in the Arduino IDE.
 | Part | Color | Connection | Purpose |
 |------|-------|------------|---------|
 | Power LED | Green | Power rail | Power indicator |
-| LED_BUILTIN_TX | Red | D11 (active-LOW) | USB-CDC transmit activity |
-| LED_BUILTIN_RX | Red | D12 (active-LOW) | USB-CDC receive activity |
-| LED_BUILTIN | - | D11 (active-LOW) | No dedicated LED; mapped to the TX LED for compatibility |
+| LED_BUILTIN | White | D13 (lit by HIGH) | User LED |
 | Reset | RESET | Tactile switch |
 
 > 
-> The RX / TX LEDs flash with a ~100 ms pulse on CDC traffic and coexist with `digitalWrite(D11, ...)` from the sketch.  
+> LED_BUILTIN (D13) is a user LED: `digitalWrite(LED_BUILTIN, HIGH)` lights it and `LOW` puts it out.  
+> The core hands the pin to the sketch as an output with the LED off, so `pinMode(LED_BUILTIN, OUTPUT)` is optional.  
 >  
-> The `TXLED1`/`TXLED0`/`RXLED1`/`RXLED0` macros from Pro Micro sketches (1 = on, 0 = off) are also defined.  
-> The ~100 ms activity pulse from the variant overrides the pin during USB-CDC traffic.  
-> The TX LED only reflects data the host can take: `Serial` writes are dropped while the port is not open (no DTR) and while the bus is suspended (cable unplugged, host asleep), and a pulse still running when the bus goes quiet is ended immediately - so the LED never stays lit after the cable is pulled, as on the Leonardo / Pro Micro.  
+> The LED is fed from the 3.3 V rail and the MCU pin (PD5) sinks its current, so the brightness is the same with either JP1 setting.  
+> At the pin itself the circuit is therefore active-LOW; the core inverts the pin (`PORTD.PIN5CTRL` INVEN) so that sketches get the usual HIGH = lit, for `digitalWrite()`, `digitalRead()` and direct `PORTD` / `VPORTD` access alike.  
+> `pinConfigure(LED_BUILTIN, PIN_INVERT_OFF)`, or overwriting `PORTD.PIN5CTRL`, brings the raw active-LOW behavior back.  
 >  
-> Due to hardware constraints, LED_BUILTIN (D13) is not implemented.  
-> For compatibility, LED_BUILTIN is mapped to D11.
+> There are no USB-CDC TX / RX activity LEDs: `LED_BUILTIN_TX` / `LED_BUILTIN_RX` are not defined. (The rev0.2 prototype carried them on D11 / D12.)  
+> The USB bootloader blinks the same LED while it is waiting for an upload.
 >
 
 ---
@@ -377,7 +375,7 @@ For the first flash, or to rewrite the USB bootloader, connect a UPDI programmer
 
 The following differ from the XIAO.  
 
-- **No LED_BUILTIN**: There is no independent LED; the TX LED serves in its place.
+- **No TX / RX LEDs**: LED_BUILTIN is D13 as on the XIAO, but the XIAO's TX / RX LEDs (pins 11 / 12) have no counterpart.
 - **No SWCLK / SWDIO**: The pads behind the USB connector are not SWCLK / SWDIO but UPDI and HV RESET (pads for UPDI v2).
 - **5 V operation possible**: When running at 5 V, the XIAO's 3.3 V supply pin carries 5 V, which can destroy peripherals rated for 3.3 V.
 - **PWM on up to 7 pins**: D1, D3, and D8 have no PWM. PWM on D0 and D2 is mutually exclusive (one TCB1 waveform, shared with `tone()`).
