@@ -33,6 +33,17 @@ Board Rev.0.3 replaces the two USB-CDC activity LEDs of rev0.2 (PD4 / PD5 = D11 
 
 Compile-checked (24 MHz and 12 MHz clock options); **not yet run on a Rev.0.3 board**.
 
+### Bootloader build scripts find the manually installed toolchain
+
+`bootloaders/usbcdcboot/build_wazamono.bat` / `.sh` predate `tools/setup_toolchain.bat` / `.sh` and never looked where that script puts the toolchain, so on a manual (sketchbook `hardware/WazamonoCore`) install they reported "no avr-gcc toolchain found".
+
+- **New search location `<checkout>/tools/avr-gcc/<version>/bin`** (the `setup_toolchain` layout), tried right after the explicit override (`AVRGCC_ROOT` / `GCC_BIN`). The Board Manager location and the old sketchbook `Arduino/tools/avr-gcc` folder are still searched after it.
+- **`build_wazamono.bat` now stops on errors.** The two error exits were written `popd ^& exit /b 1`; the escaped `&` made `exit` an argument of `popd`, so the script printed a syntax error and carried on with an empty toolchain path. It also ignored a failing `make`. It now exits with code 1 when no toolchain is found or a board fails to build, names the failed boards, and leaves `bootloaders/hex/` untouched in both cases.
+- `build_wazamono.bat`: a version folder is accepted only if it contains `bin\avr-gcc.exe` (an empty folder left by an uninstalled Board Manager package is skipped). Header table corrected: Tsurugi is built with VREG = 1.
+- `build_wazamono.sh`: the header listed a "legacy stock build" location that the script never searched; the line is removed.
+
+The hex files are unchanged. `build_wazamono.sh` was run on Linux against the `setup_toolchain` layout and reproduces the three committed hex files; **`build_wazamono.bat` has not been run on Windows yet.**
+
 ### USB CDC
 
 - **TX activity LED stayed lit after the USB cable was unplugged, and `Serial` output went to a host that was not there** (`usb_cdc.c`, `usb_core.c`, the three variant `*_init.cpp`). Two departures from the 32U4 core (ArduinoCore-avr `CDC.cpp` / `USBCore.cpp`) that the Leonardo-style activity LEDs are modelled on:

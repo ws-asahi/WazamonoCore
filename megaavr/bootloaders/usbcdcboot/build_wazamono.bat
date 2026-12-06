@@ -12,7 +12,7 @@ REM
 REM    board             MCU         LED   pol       VREG  USB ident (VID:PID)
 REM    ----------------  ----------  ----  --------  ----  -------------------
 REM    Wazamono Tachi    avr64du32   PF3   act-LOW   0     0x1209:0x0005
-REM    Wazamono Tsurugi  avr64du32   PD6   act-HIGH  0     0x1209:0x0007
+REM    Wazamono Tsurugi  avr64du32   PD6   act-HIGH  1     0x1209:0x0007
 REM    Wazamono Kunai    avr32du20   PD5   act-LOW   0     0x1209:0x0009
 REM
 REM    - LED pin     : LED_PORT / LED_PIN
@@ -34,49 +34,48 @@ REM  The signature is read from SIGROW at runtime (stk500.c). Tachi (rev.4)
 REM  and Tsurugi both target avr64du32 but keep separate hexes (different
 REM  LED pin/polarity and USB identity).
 REM
-REM  --- Toolchain search order (first hit wins) -----------------------
+REM  --- Toolchain search order (first location with a hit wins) --------
 REM    0) %AVRGCC_ROOT%                     explicit override
-REM    1) Board Manager install (canonical since the package release):
+REM    1) Manual (sketchbook) install: the toolchain that
+REM       tools\setup_toolchain.bat places inside this checkout, resolved
+REM       RELATIVE to this script so the ASCII-only source still finds a
+REM       Japanese profile path:
+REM       ..\..\..\tools\avr-gcc\*
+REM       (usbcdcboot -> bootloaders -> megaavr -> WazamonoCore\tools)
+REM    2) Board Manager install:
 REM       %LOCALAPPDATA%\Arduino15\packages\WazamonoCore\tools\avr-gcc\*
-REM    2) Sketchbook tools folder, resolved RELATIVE to this script so the
-REM       ASCII-only source still finds a Japanese profile path:
+REM    3) Old sketchbook tools folder (layout used before setup_toolchain):
 REM       ..\..\..\..\..\tools\avr-gcc\*-wazamono*
-REM       (usbcdcboot -> bootloaders -> megaavr -> WazamonoCore -> hardware
-REM        -> Arduino\tools)
-REM    3) Legacy stock build at C:\avr-gcc\avr-gcc-*
+REM       (... -> WazamonoCore -> hardware -> Arduino\tools)
+REM    4) Legacy stock build at C:\avr-gcc\avr-gcc-*  (= default of 0)
+REM  A version folder counts only if it really holds bin\avr-gcc.exe, so an
+REM  empty folder left behind by an uninstall is skipped. With several
+REM  version folders in one location the last one listed (the newest) is used.
 REM  Wazamono builds (*-wazamonoN) run from any path (uniform ANSI codepage
 REM  + binutils >= 2.46.1); a stock build should stay on an ASCII path.
+REM
+REM  If the toolchain is missing or a board fails to build, the script stops
+REM  with exit code 1 and leaves the hex files in ..\hex\ as they were.
 REM
 REM  Put this in  WazamonoCore\megaavr\bootloaders\usbcdcboot\  and run.
 REM ============================================================
 
 if not defined AVRGCC_ROOT set "AVRGCC_ROOT=C:\avr-gcc"
 set "GCCBIN="
+set "FAILED="
 
-REM 0) explicit override: accept <root>\bin, <root>\avr-gcc-*, <root>\*-wazamono*
-if defined AVRGCC_ROOT (
-  for /d %%d in ("%AVRGCC_ROOT%\*-wazamono*") do set "GCCBIN=%%~fd\bin"
-  if not defined GCCBIN for /d %%d in ("%AVRGCC_ROOT%\avr-gcc-*") do set "GCCBIN=%%~fd\bin"
-  if not defined GCCBIN if exist "%AVRGCC_ROOT%\bin\avr-gcc.exe" set "GCCBIN=%AVRGCC_ROOT%\bin"
-)
-REM 1) Board Manager install
-if not defined GCCBIN for /d %%d in ("%LOCALAPPDATA%\Arduino15\packages\WazamonoCore\tools\avr-gcc\*") do set "GCCBIN=%%~fd\bin"
-REM 2) sketchbook tools, relative to this script
-if not defined GCCBIN for /d %%d in ("%~dp0..\..\..\..\..\tools\avr-gcc\*-wazamono*") do set "GCCBIN=%%~fd\bin"
+REM 0) explicit override: accept <root>\*-wazamono*, <root>\avr-gcc-*, <root>\bin
+for /d %%d in ("%AVRGCC_ROOT%\*-wazamono*") do if exist "%%~fd\bin\avr-gcc.exe" set "GCCBIN=%%~fd\bin"
+if not defined GCCBIN for /d %%d in ("%AVRGCC_ROOT%\avr-gcc-*") do if exist "%%~fd\bin\avr-gcc.exe" set "GCCBIN=%%~fd\bin"
+if not defined GCCBIN if exist "%AVRGCC_ROOT%\bin\avr-gcc.exe" set "GCCBIN=%AVRGCC_ROOT%\bin"
+REM 1) manual install: tools\ of this checkout (tools\setup_toolchain.bat)
+if not defined GCCBIN for /d %%d in ("%~dp0..\..\..\tools\avr-gcc\*") do if exist "%%~fd\bin\avr-gcc.exe" set "GCCBIN=%%~fd\bin"
+REM 2) Board Manager install
+if not defined GCCBIN for /d %%d in ("%LOCALAPPDATA%\Arduino15\packages\WazamonoCore\tools\avr-gcc\*") do if exist "%%~fd\bin\avr-gcc.exe" set "GCCBIN=%%~fd\bin"
+REM 3) old sketchbook tools folder
+if not defined GCCBIN for /d %%d in ("%~dp0..\..\..\..\..\tools\avr-gcc\*-wazamono*") do if exist "%%~fd\bin\avr-gcc.exe" set "GCCBIN=%%~fd\bin"
 
-if not defined GCCBIN (
-  echo ERROR: no avr-gcc toolchain found. Looked in:
-  echo   "%AVRGCC_ROOT%"  ^(override root^)
-  echo   "%LOCALAPPDATA%\Arduino15\packages\WazamonoCore\tools\avr-gcc\*\bin"
-  echo   "%~dp0..\..\..\..\..\tools\avr-gcc\*-wazamono*\bin"
-  echo   "C:\avr-gcc\avr-gcc-*\bin"
-  echo Install WazamonoCore via the Board Manager, or set AVRGCC_ROOT.
-  popd ^& exit /b 1
-)
-if not exist "%GCCBIN%\avr-gcc.exe" (
-  echo ERROR: avr-gcc.exe missing in "%GCCBIN%"
-  popd ^& exit /b 1
-)
+if not defined GCCBIN goto :no_toolchain
 echo Using avr-gcc: %GCCBIN%\avr-gcc.exe
 set "PATH=%GCCBIN%;%PATH%"
 if not defined MAKE set MAKE=make
@@ -85,6 +84,8 @@ REM            class             mcu        LEDport LEDpin board     LEDpol(AH|A
 call :build wazamonotachi     avr64du32  PORTF   3      TACHI   AL 0
 call :build wazamonotsurugi   avr64du32  PORTD   6      TSURUGI AH 1
 call :build wazamonokunai     avr32du20  PORTD   5      KUNAI   AL 0
+
+if defined FAILED goto :build_failed
 
 echo.
 echo === collecting hex files into ..\hex\ ===
@@ -96,7 +97,28 @@ echo === hex files in ..\hex\ ===
 dir /b "..\hex\usbcdcboot_wazamono*.hex"
 popd
 endlocal
-goto :eof
+exit /b 0
+
+:no_toolchain
+echo ERROR: no avr-gcc toolchain found. Looked for bin\avr-gcc.exe in:
+echo   "%AVRGCC_ROOT%"  (override root: *-wazamono*, avr-gcc-*, bin)
+echo   "%~dp0..\..\..\tools\avr-gcc\*"
+echo   "%LOCALAPPDATA%\Arduino15\packages\WazamonoCore\tools\avr-gcc\*"
+echo   "%~dp0..\..\..\..\..\tools\avr-gcc\*-wazamono*"
+echo Manual install: run tools\setup_toolchain.bat. Board Manager install:
+echo install WazamonoCore from the Board Manager. Or set AVRGCC_ROOT.
+echo Nothing was built; the hex files in ..\hex\ are unchanged.
+popd
+endlocal
+exit /b 1
+
+:build_failed
+echo.
+echo ERROR: the build failed for:%FAILED%
+echo The hex files in ..\hex\ are unchanged.
+popd
+endlocal
+exit /b 1
 
 :build
 REM  %1=class tag  %2=mcu  %3=LED port  %4=LED pin  %5=board tag  %6=LED pol (AH | AL)  %7=VREG (0 | 1)
@@ -110,5 +132,10 @@ echo ------ building %2  -^> usbcdcboot_%1.hex  (LED %3 %4, board %5 %6, VREG %V
 del /q src\*.o 2>nul
 del /q usbcdcboot_%1.elf usbcdcboot_%1.hex usbcdcboot_%1.lst usbcdcboot_%1.map 2>nul
 "%MAKE%" MCU=%2 TARGET=usbcdcboot_%1 LED_PORT=%3 LED_PIN=%4 BOARD=%5 VREG=%VREGVAL% %POLFLAG% all
+if errorlevel 1 goto :build_error
 "%MAKE%" MCU=%2 TARGET=usbcdcboot_%1 BOARD=%5 VREG=%VREGVAL% %POLFLAG% size
+goto :eof
+
+:build_error
+set "FAILED=%FAILED% usbcdcboot_%1.hex"
 goto :eof

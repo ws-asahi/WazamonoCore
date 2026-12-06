@@ -31,20 +31,24 @@
 #  --- Toolchain search order (first usable hit wins) -----------------
 #    0) $GCC_BIN                          explicit override (set empty to
 #                                         keep whatever is on PATH)
-#    1) native Linux builds (WSL/Linux):
+#    1) manual (sketchbook) install: the toolchain that
+#       tools/setup_toolchain.sh / .bat places inside this checkout,
+#       RELATIVE to this script:
+#         ../../../tools/avr-gcc/*/bin
+#       (usbcdcboot -> bootloaders -> megaavr -> WazamonoCore/tools)
+#    2) native Linux builds (WSL/Linux):
 #         ~/wazamono-toolchain/build/prefix-native/bin
 #         ~/avr-gcc/bin  or  ~/avr-gcc*/bin
 #       (re-create with:  cd ~/wazamono-toolchain &&
 #        bash scripts/build-avr-gcc.sh native
 #        ...or extract avr-gcc-*-x86_64-pc-linux-gnu.tar.gz from the
 #        wazamono-toolchain GitHub Release into ~/avr-gcc)
-#    2) sketchbook tools, RELATIVE to this script (works from Git Bash
-#       and WSL alike since the script lives on the Windows tree):
+#    3) old sketchbook tools folder (layout used before setup_toolchain),
+#       RELATIVE to this script:
 #         ../../../../../tools/avr-gcc/*-wazamono*/bin
-#    3) Board Manager install:
+#    4) Board Manager install:
 #         <Users>/<name>/AppData/Local/Arduino15/packages/WazamonoCore/
 #           tools/avr-gcc/*/bin   (via /c or /mnt/c)
-#    4) legacy stock build:  /c/avr-gcc, /mnt/c/avr-gcc
 #
 #  NOTE (WSL): a directory qualifies only if it contains an executable
 #  named exactly `avr-gcc` for this shell. Windows toolchains (avr-gcc.exe)
@@ -71,12 +75,14 @@ usable_bin() {
 if [ "${GCC_BIN+set}" != "set" ]; then
   GCC_BIN=""
   candidates=()
-  # 1) native builds
+  # 1) manual install: tools/ of this checkout (tools/setup_toolchain.sh / .bat)
+  for d in ../../../tools/avr-gcc/*/bin; do candidates+=("$d"); done
+  # 2) native builds
   candidates+=("$HOME/wazamono-toolchain/build/prefix-native/bin")
   for d in "$HOME"/avr-gcc*/bin "$HOME/avr-gcc/bin"; do candidates+=("$d"); done
-  # 2) sketchbook tools relative to this script
+  # 3) old sketchbook tools folder relative to this script
   for d in ../../../../../tools/avr-gcc/*-wazamono*/bin; do candidates+=("$d"); done
-  # 3) Board Manager install (Git Bash: /c, WSL: /mnt/c)
+  # 4) Board Manager install (Git Bash: /c, WSL: /mnt/c)
   for root in /c/Users /mnt/c/Users; do
     for d in "$root"/*/AppData/Local/Arduino15/packages/WazamonoCore/tools/avr-gcc/*/bin; do
       candidates+=("$d")
@@ -93,6 +99,7 @@ if [ "${GCC_BIN+set}" != "set" ]; then
     echo "ERROR: no usable avr-gcc found for this shell." >&2
     echo "  WSL/Linux: build or extract a native toolchain, e.g." >&2
     echo "    cd ~/wazamono-toolchain && bash scripts/build-avr-gcc.sh native" >&2
+    echo "  Manual install (hardware/WazamonoCore): run tools/setup_toolchain.sh or .bat." >&2
     echo "  Git Bash : install WazamonoCore via the Board Manager." >&2
     echo "  Or set GCC_BIN=/path/to/toolchain/bin explicitly." >&2
     exit 1
