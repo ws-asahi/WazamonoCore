@@ -92,6 +92,18 @@ None of that accounts for the fact that wires, particularly long ones, have non-
 
 The internal pullups, however, are typically in the area of 30-50k (per spec. Room temperature, they're pretty close to 30k most of the time). That may be okay for 2 devices at standard speed. Even 3-4 devices gets dicey, and wiring could sink even the 2-device case. By default, most classic AVR cores, including the official ones, turn on the internal pullups - giving a default configuration that would work under simple conditions. But as more devices were added, the bus would fail unpredictably, and the failures that result are resistant to analysis. We don't enable them by default, that means that there is a 100% chance of failure if no external pullups are included, allowing the existence of a problem to be detected and diagnosed. If you want to use the internal (insufficient) pullups instead of using external ones, go ahead, calling `Wire.usePullups()` after choosing the pins with swap() - but *do so only with the knowledge that it is out of spec* and *cannot scale to a network with more devices*.  Because of this, **`Wire.usePullups()` is intended for debugging only!** If it fixes anything, the external pullups are either absent, not connected properly or at all (cold solder joints? head in pillow defects are surprisingly common in home reflowed boards).
 
+**WazamonoCore turns the internal pullups on by default.** The paragraph above describes DxCore, where this library comes from. WazamonoCore follows the official Arduino AVR core instead: `Wire.begin()` (host and client) enables the internal pullups of SDA and SCL, and `Wire.end()` disables them again once neither the host nor the client is running, so the pins go back to being plain inputs. Sketches and shields written for the Uno R3 or the Pro Micro expect a bare `Wire.begin()` to work, and the Tsurugi's Qwiic connector depends on it. Everything said above about the internal pullups being weak still holds (on the AVR DU: pullup current 150 µA typ. / 200 µA max. at VDD = 3.0 V, about 20 kΩ) - add external pullups for long wiring, several devices or 400 kHz.
+
+To run without the internal pullups - for example when the bus has its own pullups to a lower voltage - turn them off after `Wire.begin()`, the same way as on an Uno R3:
+
+```c++
+Wire.begin();
+digitalWrite(SDA, LOW);   // internal pullup off
+digitalWrite(SCL, LOW);
+```
+
+`digitalWrite(pin, LOW)` on an input pin switches its pullup off; `pinConfigure(SDA, PIN_PULLUP_OFF)` does the same. Every `Wire.begin()` call that starts the host or the client turns the pullups on, so do this after the last `begin()`; they then stay off until the next one.
+
 The ease of using multiple voltages on an open drain bus was mentioned above, but it's worth elaborating a bit here. The standard certainly doesn't guarantee that a 5V device will recognize an I2C line only pulled up to 3.3V as high (though it generally will) - but on the AVR Dx and AVR Ex parts, there's an option to let you do far better than that: "SMBUS 3.0" voltage levels. This option also, by lowering the threshold voltages, can help cope with high bus capacitance (be careful of the case where devices running at over 3.3v are present which don't have this option enabled, especially if pushing to higher clock speeds, as they might not recognize the highs, or recognize them for long enough - This option is best used with a bus full of devices that use lower logic levels).
 
 ## Valid Addresses
@@ -130,7 +142,7 @@ There is a right and a wrong order to call the configuration functions. This ord
 1. Wire.swapModule(&TWI1); (AVR DA/DB for special use cases only)
 2. Wire.swap(pinset) or Wire.pins(sclpin, sdapin).
 3. Wire.enableDualMode(fmplus_enable); (AVR Dx and megaAVR 0-series only, if needed)
-4. Wire.usePullups() *for debugging only - if this fixes it, take it out and add appropriate external pullups)*
+4. Wire.usePullups() *(not needed in WazamonoCore - Wire.begin() turns the internal pullups on itself)*
 5. Wire.begin() and/or Wire.begin(address, ...)
 6. Wire.setClock(); (effects master mode only, if needed)
 7. Wire.specialConfig() (optional)
@@ -209,6 +221,8 @@ This is analogous to `Wire.end()`, but only effects the slave functionality, as 
 ```c++
 void usePullups();
 ```
+**WazamonoCore:** `Wire.begin()` calls this itself and `Wire.end()` undoes it, see [Pullups and logic levels](#pullups-and-logic-levels). The function is kept so that sketches written for DxCore still compile; calling it does no harm. The rest of this section is the DxCore text.
+
 Unlike the official core, we do not automatically turn on the internal pullups, specifically because it can hide problems in simple tests - which manifest later as more devices are added, incorrectly directing attention to the new arrival, rather than the bus that never should have worked to begin with Combined with the frustrating failure modes of I2C in general (not specific to this library) this can lead to a very challenging debugging experience if/when it does manifest as most I2C devices are added or longer wires are used, possibly dependent on orientation and spatial organization. Thus, we require that you read this paragraph and recognize that it could fail unpredictably before enabling the internal pullups. This is particularly problematic since Arduino users are accustomed to not having to think much about things like wire length and capacitance of wire; this is one of only a few cases where they often become relevant.
 
 #### `uint8_t checkPinLevels()`

@@ -231,6 +231,10 @@ Basic pin numbers are identical to the Pro Micro; pins that originally lacked an
 > Located on D2/D3, the same as the Pro Micro.  
 > A plain `Wire.begin()` works as-is.  
 > 
+> `Wire.begin()` turns on the internal pull-ups of SDA/SCL (about 20 kΩ) and `Wire.end()` turns them off again (the same behaviour as the Pro Micro). They pull up to VCC (5V or 3.3V, as selected with JP1).  
+> The internal pull-ups are weak: with long wiring, many devices or 400 kHz operation, add external pull-up resistors (around 4.7 kΩ) from SDA/SCL to VCC.  
+> To run without the internal pull-ups, call `digitalWrite(SDA, LOW); digitalWrite(SCL, LOW);` after `Wire.begin()`, as on the Pro Micro. Do this when running at 5V on an I2C bus that is pulled up to 3.3V, so that the bus voltage does not rise above 3.3V.  
+> 
 
 ---
 

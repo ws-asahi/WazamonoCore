@@ -6,6 +6,21 @@ The change history of WazamonoCore. WazamonoCore is the Arduino core for the Waz
 
 ## Unreleased
 
+### Wire: `Wire.begin()` turns on the internal I2C pull-ups (all boards)
+
+Until now the Wire library left the internal pull-ups off unless the sketch called `Wire.usePullups()` (DxCore behaviour). Sketches and shields written for the Uno R3 or the Pro Micro rely on a bare `Wire.begin()`, and Tsurugi board Rev.0.5 adds a Qwiic connector behind a two-FET level shifter (Q2 / Q3) whose +5V side has no pull-up other than the MCU's: a released SDA / SCL line has to get above the 0.7 x VDD = 3.5 V of the I2C input level (DS40002548B Table 35-6).
+
+- **`Wire.begin()` (host and client) now turns on the internal pull-ups of SDA / SCL, and `Wire.end()` turns them off again** once neither the host nor the client is running, so the pins return to plain, analog-capable inputs. This is what the official Arduino AVR core does on the Uno R3 and the Pro Micro. It applies to Tsurugi (A4 / A5), Tachi (D2 / D3) and Kunai (D4 / D5); no board option or macro is involved. `Wire.usePullups()` is kept and no longer needed.
+- **Turning them off** works the same way as on an Uno R3: after `Wire.begin()`, call `digitalWrite(SDA, LOW); digitalWrite(SCL, LOW);` (or `pinConfigure(SDA, PIN_PULLUP_OFF)`). The other Arduino cores looked at (AVR, megaAVR, Renesas / Uno R4, RP2040, ESP32, ESP8266) have no Wire function for this, so none was added.
+- Kunai: the Seeeduino XIAO (SAMD21) does not enable internal pull-ups, so wiring without pull-up resistors can work on the Kunai and fail on a XIAO.
+- Tachi / Kunai pull up to VCC (5V or 3.3V, JP1). At 5V on a bus that is pulled up to 3.3V, or with an I2C device that is powered down while Wire stays enabled, turn the internal pull-ups off (see the board pages).
+- `libraries/Wire`: `twi_pins.c` now has one pin lookup shared by `TWIx_usePullups()` and the new `TWIx_releasePullups()`; `Wire.cpp` calls them from `begin()`, `endMaster()`, `endSlave()` and `enableDualMode()`.
+- The internal pull-ups are weak (pull-up current 150 uA typ. / 200 uA max. at VDD = 3.0 V, about 20 kOhm; DS40002548B / DS40002576B Table 35-6). External pull-ups are still the right choice for long wiring, many devices or 400 kHz.
+- Documentation: `WazamonoTsurugi.md`, `WazamonoTachi.md`, `WazamonoKunai.md` and their `.ja.md` versions (I2C section), `libraries/Wire/README.md`.
+- Flash cost: about 170 bytes in a sketch that uses Wire.
+
+Compile-checked on all three boards (host, client, host + client, and the turn-off sketch; register writes confirmed in the disassembly); **not yet run on hardware**.
+
 ### Tsurugi: 24 MHz crystal
 
 The production Tsurugi board carries a 24 MHz crystal (X1, Epson TSX-3225 X1E0000210127, 11 pF load capacitors) on PA0 / PA1 in place of the two USB-CDC activity LEDs of board rev.C.

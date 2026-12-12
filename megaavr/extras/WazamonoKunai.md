@@ -210,6 +210,12 @@ D13 is the on-board LED (LED_BUILTIN) and has no header pin.
 > Located on D4/D5, the same as the Seeeduino XIAO.  
 > A plain `Wire.begin()` works as-is.  
 > 
+> `Wire.begin()` turns on the internal pull-ups of SDA/SCL (about 20 kΩ) and `Wire.end()` turns them off again. They pull up to VCC (5V or 3.3V, as selected with JP1). The Seeeduino XIAO (SAMD21) does not enable internal pull-ups, so wiring without pull-up resistors can work on the Kunai and still fail on a XIAO.  
+> The internal pull-ups are weak: with long wiring, many devices or 400 kHz operation, add external pull-up resistors (around 4.7 kΩ) from SDA/SCL to VCC.  
+> To run without the internal pull-ups, call `digitalWrite(SDA, LOW); digitalWrite(SCL, LOW);` after `Wire.begin()`. Do this in the following cases.  
+> - Running at 5V on an I2C bus that is pulled up to 3.3V (the bus voltage would rise above 3.3V)  
+> - Powering an I2C device down to save power while `Wire` stays enabled (the internal pull-ups feed current into the device; calling `Wire.end()` before sleeping stops it as well)  
+> 
 
 ### PWM (`analogWrite()`)
 

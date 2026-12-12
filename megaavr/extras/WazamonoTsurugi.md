@@ -270,6 +270,11 @@ The layout therefore differs considerably from the Leonardo.
 > Located on A4/A5, the same as the Uno R3. **This differs from the Leonardo.**  
 > A plain `Wire.begin()` works as-is.  
 >  
+> The board carries no I2C pull-up resistors (the same as the Uno R3). `Wire.begin()` turns on the internal pull-ups of SDA/SCL (about 20 kΩ) and `Wire.end()` turns them off again (the same behaviour as the Uno R3).  
+> The internal pull-ups are weak: with long wiring, many devices or 400 kHz operation, add external pull-up resistors (around 4.7 kΩ) from SDA/SCL to 5V.  
+> To run without the internal pull-ups, call `digitalWrite(SDA, LOW); digitalWrite(SCL, LOW);` after `Wire.begin()`, as on the Uno R3.  
+> The Qwiic connector (board Rev.0.5 and later) has 3.3 V power and 3.3 V signals, and is wired through a level shifter to this same I2C bus on A4/A5. Leave the internal pull-ups on when using Qwiic (they hold the 5 V side of the level shifter HIGH).  
+>  
 
 ---
 
