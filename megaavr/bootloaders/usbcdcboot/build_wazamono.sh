@@ -22,6 +22,8 @@
 #    +3V3 -> LED -> resistor -> pin, i.e. active-LOW at the pin. The core
 #    inverts the pin with PINnCTRL.INVEN so that sketches see HIGH = lit;
 #    the bootloader does not, so it is built active-LOW here.
+#    Tachi's LED (PF3 = D13 = LED_BUILTIN) is the same case: wired
+#    VCC -> LED -> resistor -> pin, inverted by the core, active-LOW here.
 #
 #    - LED pin     : LED_PORT / LED_PIN
 #    - LED polarity: LED_AH=1 (active-HIGH) | LED_AL=1 (active-LOW)

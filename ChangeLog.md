@@ -6,7 +6,7 @@ The change history of WazamonoCore. WazamonoCore is the Arduino core for the Waz
 
 ## Unreleased
 
-### Tachi: LED pin numbers follow the Pro Micro, LEDs fed from VCC (pin map rev.7)
+### Tachi: LED pin numbers follow the Pro Micro, `LED_BUILTIN` lit by HIGH, LEDs fed from VCC (pin map rev.7)
 
 The three LED pins of the production Tachi board get new Arduino pin numbers: the RX / TX activity LEDs take the Pro Micro's numbers (17 / 30) and `LED_BUILTIN` takes 13, the number it has on Tsurugi and Kunai. The LEDs stay on PF3 / PF4 / PF5; the core swaps the RX / TX roles of PF4 and PF5, so that each activity LED matches the `RX` / `TX` mark printed next to it (pin map rev.6 had the two reversed against the silkscreen). On the board, all four LEDs are now fed from VCC (the MCU supply selected by JP1) instead of +3V3.
 
@@ -16,13 +16,18 @@ The three LED pins of the production Tachi board get new Arduino pin numbers: th
 | `LED_BUILTIN_RX` (red) | D31 = PF5 | **D17** = **PF4** |
 | `LED_BUILTIN_TX` (red) | D30 = PF4 | D30 = **PF5** |
 
-- **`LED_BUILTIN` is 13** (`variants/WazamonoTachi/pins_arduino.h`; `D13` is defined, table index 13 is PF3). Sketches that use the name need no change. A sketch that wrote the number 17 or `D17` for the user LED now drives the RX LED. The LED is still active-LOW and still untouched by the core.
+- **`LED_BUILTIN` is 13** (`variants/WazamonoTachi/pins_arduino.h`; `D13` is defined, table index 13 is PF3). Sketches that use the name need no change. A sketch that wrote the number 17 or `D17` for the user LED now drives the RX LED.
+- **`LED_BUILTIN` is lit by HIGH**, as on Tsurugi and Kunai (it was lit by LOW). The LED is still wired active-LOW (VCC -> LED -> resistor -> PF3); `initVariant()` now sets `PORTF.PIN3CTRL.INVEN`, the arrangement Kunai uses, so `digitalWrite()`, `digitalWriteFast()`, `digitalRead()` and direct `PORTF` / `VPORTF` writes all see HIGH = lit (DS40002548B 18.5.16, 18.3.2.3). The pin is handed to the sketch as an OUTPUT at LOW (LED off); `pinMode(LED_BUILTIN, OUTPUT)` remains harmless. **A sketch written for the earlier polarity shows the LED inverted.** `pinConfigure(LED_BUILTIN, PIN_INVERT_OFF)` gives the raw pin back.
+  - The RX / TX LEDs (D17 / D30) are not inverted: LOW = lit, as on the Pro Micro, and `TXLED1` / `RXLED1` still mean ON.
+  - INVEN inverts peripheral outputs on the pin too: CCL LUT3 OUT (CustomLogic1) now lights the LED while the LUT output is HIGH.
+  - The core's clock blink codes (`_blinkCode` in `wiring.c`: crystal did not start / clock failure) work on the raw pin. `_blinkCode` calls the new variant hook `WAZAMONO_BLINKCODE_LED_PREPARE()` first (Tachi: INVEN off, OUT bit 0), so the code is shown whatever the sketch last wrote to the LED. Other boards do not define the hook and are unchanged.
+  - The bootloader drives PF3 without INVEN, as an active-LOW pin, exactly as before.
 - **`LED_BUILTIN_RX` is 17 and `LED_BUILTIN_TX` is 30, as on the Pro Micro.** The RX LED moves from D31 to D17; **`D31` is no longer defined** (table index 31 is a gap, the tables keep 34 entries). The TX LED keeps the number 30, but its MCU pin is PF5 now and the RX LED is on PF4: `TXLED0/1`, `RXLED0/1` and the activity-LED driver in `wazamono_tachi_init.cpp` follow. Code that drove `PORTF` bits 4 / 5 directly must swap the two.
 - `A20` stays on PF3, the MCU pin it has always named (that pin was D17 and is D13 now). D17 / D30 have no A-number; their ADC channels are `AIN20` / `AIN21`.
 - The OUT pin of CCL LUT3 (CustomLogic1 on Tachi) is PF3 as before, so it is listed as `D13` now (`CustomLogic.h`, CustomLogic README, DualUnits example).
-- LEDs on VCC: a pin driven HIGH leaves no voltage across its LED at 5 V and at 3.3 V, and nothing flows from +3V3 through the LEDs into the MCU pins while VCC is absent. The LEDs are brighter with JP1 at 5 V than at 3.3 V; the power LED is lit only once JP1 has been closed. No core change is involved (polarity and drive are the same).
+- LEDs on VCC: a pin at VCC level leaves no voltage across its LED at 5 V and at 3.3 V, and nothing flows from +3V3 through the LEDs into the MCU pins while VCC is absent. The LEDs are brighter with JP1 at 5 V than at 3.3 V; the power LED is lit only once JP1 has been closed. The move itself needs no core change.
 - The USB bootloader is unchanged: it blinks PF3 only and does not need to be re-flashed.
-- Documentation (`WazamonoTachi.md`): pin table, notes, analog section and LED table. The A-number column of the pin table in the header comment of `pins_arduino.h` is brought in line with the aliases the file defines (it still showed the numbering from before the A11 gap was dropped). Comments in the PWMTest, PinToPin and ServoMaxTest examples follow.
+- Documentation (`WazamonoTachi.md`): pin table, notes, analog section and LED table (pin numbers, polarity of each LED, LEDs fed from VCC). The A-number column of the pin table in the header comment of `pins_arduino.h` is brought in line with the aliases the file defines (it still showed the numbering from before the A11 gap was dropped). Comments in the PWMTest, PinToPin and ServoMaxTest examples follow; the "active-LOW on Tachi" notes are removed from the EEPROM, Flash and AnalogComp examples.
 
 Compile-checked (see the commit message); **not yet run on the board**.
 

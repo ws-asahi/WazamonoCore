@@ -20,7 +20,8 @@ REM    - LED polarity: LED_AH=1 (active-HIGH) | LED_AL=1 (active-LOW)
 REM                    Neither given => active-LOW; both given => LED_AH wins.
 REM    - USB identity: BOARD=TACHI | TSURUGI  (selects PID + product string)
 REM
-REM  Tachi's LED (PF3 = D17, LED_BUILTIN = RX LED, rev.4) is active-LOW;
+REM  Tachi's LED (PF3 = D13 = LED_BUILTIN) is active-LOW at the pin (the core
+REM  inverts it with PINnCTRL.INVEN, the bootloader does not);
 REM  Tsurugi's LED (PD6 = D13, op-amp buffered) is active-HIGH (Arduino Uno
 REM  convention). Kunai's LED (PD5 = D13 = LED_BUILTIN, board Rev.0.3) is wired
 REM  +3V3 - LED - resistor - pin, i.e. active-LOW at the pin; the core inverts

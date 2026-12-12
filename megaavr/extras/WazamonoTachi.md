@@ -376,14 +376,15 @@ It runs at up to 24 MHz at either voltage.
 | Part | Color | Connection | Purpose |
 |------|-------|------------|---------|
 | Power LED | Green | Power rail | Power indicator |
-| LED_BUILTIN | White | D13 = PF3 (active-LOW) | User LED (untouched by the core) |
-| LED_BUILTIN_RX | Red | D17 = PF4 (active-LOW) | USB-CDC receive activity |
-| LED_BUILTIN_TX | Red | D30 = PF5 (active-LOW) | USB-CDC transmit activity |
+| LED_BUILTIN | White | D13 = PF3 (lit by HIGH) | User LED |
+| LED_BUILTIN_RX | Red | D17 = PF4 (lit by LOW) | USB-CDC receive activity |
+| LED_BUILTIN_TX | Red | D30 = PF5 (lit by LOW) | USB-CDC transmit activity |
 | Reset | RESET | Tactile switch |
 
 > 
 > The RX / TX LEDs flash with a ~100 ms pulse on CDC transmit/receive and coexist with `digitalWrite(D17, ...)` / `digitalWrite(D30, ...)` from the sketch.  
-> All four LEDs are fed from VCC, the MCU supply selected by JP1: they are brighter at 5 V than at 3.3 V, and the power LED is lit only once JP1 has been closed.  
+> All four LEDs are fed from VCC, the MCU supply selected by JP1, and the MCU pin sinks the LED current: they are brighter at 5 V than at 3.3 V, and the power LED is lit only once JP1 has been closed.  
+> LED_BUILTIN is wired active-LOW like the others, but the core inverts the pin, so it is lit by HIGH as on Tsurugi and Kunai. It starts as an output, switched off.  
 >  
 > The `TXLED1`/`TXLED0`/`RXLED1`/`RXLED0` macros from Pro Micro sketches (1 = on, 0 = off) are also defined.  
 > As on the 32U4 core, the ~100 ms activity pulse from the variant overrides the pin during USB-CDC traffic.  

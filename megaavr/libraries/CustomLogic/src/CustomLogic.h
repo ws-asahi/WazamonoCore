@@ -24,7 +24,7 @@
  *   CustomLogic1  (not available on Kunai)
  *     Tachi       A1 (PF0)   A2 (PF1)   A3 (PF2)   D13 (PF3)  -
  *     Tsurugi     A0 (PF0)   A1 (PF1)   A2 (PF2)   A3 (PF3)   -
- *   (Tachi: CustomLogic1's OUT = D13 is the on-board LED_BUILTIN, active-LOW,
+ *   (Tachi: CustomLogic1's OUT = D13 is the on-board LED_BUILTIN, lit while OUT is HIGH,
  *    with no header pin; use setOutput()/addOutput() for an external signal.)
  *
  * The result can also be sent to the event-output pins - setOutput()/

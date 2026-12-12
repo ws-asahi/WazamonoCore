@@ -34,7 +34,7 @@
  *   D9   PD2   ~PWM(TCA0 WO2) | LUT2-IN2 | AINP0 | EVOUTD    A9,  AIN2
  *   D10  PD3   ~PWM(TCA0 WO3) | LUT2-OUT | AINN0             A10, AIN3
  *   D11, D12   (do not exist - gap, like the 32U4 Pro Micro)
- *   D13  PF3   LED_BUILTIN (on-board user LED, active-LOW,
+ *   D13  PF3   LED_BUILTIN (on-board user LED, HIGH = lit,
  *              no header; 13 = the Leonardo / Tsurugi / Kunai
  *              LED_BUILTIN number) | LUT3-OUT                A20, AIN19
  *   D14  PD5   MISO | ~PWM(TCA0 WO5)                         A17, AIN5
@@ -95,13 +95,24 @@
  *            LUT3: IN0/IN1/IN2 = D19/D20/D21 (= A1/A2/A3), OUT = D13 (LED_BUILTIN).
  *   AREF  -> PD7 (VREFA) doubles as analog input A0 (D18). Using an external
  *            analog reference costs A0 (and SPI SS / Serial2 RX).
- *   LED   -> three on-board LEDs, all active-LOW (VCC -> LED -> series
+ *   LED   -> three on-board LEDs, all wired active-LOW (VCC -> LED -> series
  *            resistor -> pin; VCC is the MCU supply selected by JP1, so a
- *            HIGH pin leaves no voltage across the LED at 5 V and at 3.3 V):
- *            PF3 (D13) = LED_BUILTIN (dedicated user LED, not touched by the
- *            core); PF4 (D17) = RX LED = LED_BUILTIN_RX and PF5 (D30) = TX LED
+ *            pin at VCC level leaves no voltage across the LED at 5 V and at
+ *            3.3 V). Sketches may drive all three as GPIO.
+ *            PF3 (D13) = LED_BUILTIN, the dedicated user LED. initVariant()
+ *            (wazamono_tachi_init.cpp) sets PORTF.PIN3CTRL.INVEN
+ *            (DS40002548B 18.5.16: input and output values inverted), which
+ *            gives the pin the Arduino Uno
+ *            polarity, as on the Tsurugi and the Kunai:
+ *            digitalWrite(LED_BUILTIN, HIGH) lights the LED, LOW puts it out,
+ *            and digitalRead() returns the value last written. It starts as
+ *            an OUTPUT at LOW (off). CCL LUT3's OUT on this pin is inverted
+ *            too: the LED is lit while the LUT output is HIGH. The bootloader
+ *            and the core's clock blink codes use the raw pin (LOW = lit).
+ *            PF4 (D17) = RX LED = LED_BUILTIN_RX and PF5 (D30) = TX LED
  *            = LED_BUILTIN_TX (USB-CDC activity, driven by
- *            wazamono_tachi_init.cpp). Sketches may drive all three as GPIO.
+ *            wazamono_tachi_init.cpp) are NOT inverted: LOW = lit, the
+ *            Pro Micro polarity of these two LEDs.
  *   Serial-> native USB CDC (USBSerial), Leonardo/Micro convention.
  *
  *   NOTE on names: in DxCore USART0 is "Serial0" and USART1 is "Serial1".
@@ -165,7 +176,7 @@
 #define PIN_PD2 (9)   // D9  TCA0 WO2 / AINP0 / EVOUTD
 #define PIN_PD3 (10)  // D10 TCA0 WO3 / AINN0
 //  no  D11, D12              (gap)
-#define PIN_PF3 (13)  // D13 LED_BUILTIN (active-LOW, on-board only) / LUT3-OUT
+#define PIN_PF3 (13)  // D13 LED_BUILTIN (on-board only; HIGH = lit through INVEN) / LUT3-OUT
 #define PIN_PD5 (14)  // D14 MISO / TCA0 WO5
 #define PIN_PD6 (15)  // D15 SCK / Serial2 TX
 #define PIN_PD4 (16)  // D16 MOSI / TCA0 WO4
@@ -223,8 +234,16 @@
 #define USE_CSUTHF                     CLKCTRL_CSUTHF_4K_gc
 
 #if !defined(LED_BUILTIN)
-  #define LED_BUILTIN                  (PIN_PF3)   // D13, dedicated user LED (active-LOW)
+  #define LED_BUILTIN                  (PIN_PF3)   // D13, dedicated user LED (HIGH = lit)
 #endif
+/* LED_BUILTIN runs with PINnCTRL.INVEN (set in initVariant()). The core's
+ * clock blink codes (wiring.c, _blinkCode: crystal did not start / clock
+ * failure) switch the pin between "driven" and "released" and need the raw
+ * pin to be LOW when driven, which is what lights this LED. _blinkCode calls
+ * this first: INVEN off, OUT bit 0. Before initVariant() (crystal start-up
+ * time-out) it changes nothing; after it (clock failure in a running sketch)
+ * it makes the code visible whatever the sketch last wrote to the LED. */
+#define WAZAMONO_BLINKCODE_LED_PREPARE()   (PORTF.PIN3CTRL = 0, PORTF.OUTCLR = PIN3_bm)
 #define LED_BUILTIN_TX                 (PIN_PF5)   // D30 = USB-CDC TX activity LED (active-LOW)
 #define LED_BUILTIN_RX                 (PIN_PF4)   // D17 = USB-CDC RX activity LED (active-LOW)
 
@@ -475,7 +494,7 @@ static const uint8_t D7  = PIN_PA6;  // ~PWM(TCB1 via LUT0 alt) / USART0 XCK
 static const uint8_t D8  = PIN_PA7;  // USART0 XDIR / AC0 OUT / EVOUTA / CLKOUT
 static const uint8_t D9  = PIN_PD2;  // ~PWM
 static const uint8_t D10 = PIN_PD3;  // ~PWM
-static const uint8_t D13 = PIN_PF3;  // LED_BUILTIN (active-LOW, on-board only)
+static const uint8_t D13 = PIN_PF3;  // LED_BUILTIN (on-board only, HIGH = lit)
 static const uint8_t D14 = PIN_PD5;  // MISO / ~PWM
 static const uint8_t D15 = PIN_PD6;  // SCK / Serial2 TX
 static const uint8_t D16 = PIN_PD4;  // MOSI / ~PWM

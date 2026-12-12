@@ -28,7 +28,7 @@ void setup() {
     EEPROM.write(i, 0xFF);
   }
 
-  // turn the LED on when we're done (note: LED_BUILTIN is active-LOW on Tachi)
+  // turn the LED on when we're done
   digitalWrite(LED_BUILTIN, HIGH);
 }
 

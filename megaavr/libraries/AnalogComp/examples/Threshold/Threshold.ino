@@ -18,7 +18,6 @@ void setup() {
 }
 
 void loop() {
-  // Note: LED_BUILTIN is active-LOW on Tachi/Kunai, so "on" and "off" are swapped there.
   digitalWrite(LED_BUILTIN, AnalogComp.read() ? HIGH : LOW);
   delay(10);
 }

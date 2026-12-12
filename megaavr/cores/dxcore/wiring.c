@@ -2422,6 +2422,13 @@ void nudge_millis(__attribute__((unused)) uint16_t nudgesize) {
     );
   }
   void _blinkCode(uint8_t blinkcount) {
+    #if defined(WAZAMONO_BLINKCODE_LED_PREPARE)
+      /* Variant hook (pins_arduino.h): put LED_BUILTIN into the state the
+       * open-drain pattern below relies on - raw pin, OUT bit 0. Needed where
+       * the pin runs with INVEN (Tachi), or where a sketch may have left the
+       * OUT bit set. Never returns from here, so nothing has to be restored. */
+      WAZAMONO_BLINKCODE_LED_PREPARE();
+    #endif
     openDrainFast(LED_BUILTIN, LOW);
     while(1) {
       for (byte i = 3; i != 0; i--){
