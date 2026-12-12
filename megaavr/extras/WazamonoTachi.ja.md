@@ -151,18 +151,16 @@ SparkFun Pro Micro と同じ番号付けです。
 | D8 | PA7 | A8 | AIN27 | **XDIR**(Serial1) / **OUT**(AnalogComp) / EVOUTA / CLKOUT |
 | D9 | PD2 | A9 | AIN2 | ~PWM(TCA0 WO2) / **IN2**(CustomLogic) / **P**(AnalogComp) / EVOUTD |
 | D10 | PD3 | A10 | AIN3 | ~PWM(TCA0 WO3) / **OUT**(CustomLogic) / **N**(AnalogComp) |
+| D13 | PF3 | - | AIN19 | **LED_BUILTIN**(基板上ユーザー LED) / **OUT**(CustomLogic1) |
 | D14 | PD5 | A17 | AIN5 | ~PWM(TCA0 WO5) / **MISO**(SPI) |
 | D15 | PD6 | A18 | AIN6 | **SCK**(SPI) / **TX**(Serial2) |
 | D16 | PD4 | A19 | AIN4 | ~PWM(TCA0 WO4) / SPI **MOSI** |
-| D17 | PF3 | A20 | AIN19 | **LED_BUILTIN**(基板上ユーザー LED) / **OUT**(CustomLogic1) |
-| D30 | PA0 | - | - | **LED_BUILTIN_TX**(USB-CDC と連動) |
-| D31 | PA1 | - | - | **LED_BUILTIN_RX**(USB-CDC と連動) |
+| D17 | PF4 | - | - | **LED_BUILTIN_RX**(USB-CDC と連動) |
+| D30 | PF5 | - | - | **LED_BUILTIN_TX**(USB-CDC と連動) |
 | A0 | PD7 | D18 | AIN7 | **SS**(SPI) / **RX**(Serial2) / **AREF** |
 | A1 | PF0 | D19 | AIN16 | **IN0**(CustomLogic1) |
 | A2 | PF1 | D20 | AIN17 | **IN1**(CustomLogic1) |
 | A3 | PF2 | D21 | AIN18 | **IN2**(CustomLogic1) / EVOUTF |
-| A4 | PF4 | D22 | AIN20 | テストパッド TP1(ヘッダなし) |
-| A5 | PF5 | D23 | AIN21 | テストパッド TP2(ヘッダなし) |
 
 > 
 > **D3 / D4 / D7 の PWM は択一**です。  
@@ -173,8 +171,7 @@ SparkFun Pro Micro と同じ番号付けです。
 > **A0 は AREF または SPI SS (スレーブ側) として使用できます**。  
 > それぞれの機能は排他利用です。  
 > 
-> D17 / D30 / D31 は物理ピンを持ちません。
-> A4 / A5 はヘッダに出ておらず、裏面テストパッドのみです。 
+> D13 / D17 / D30 は物理ピンを持ちません。
 > 
 
 ---
@@ -257,7 +254,6 @@ SparkFun Pro Micro と同じ番号付けです。
 ### アナログ入力
 
 - シルク表記の **A0–A3**(= D18–D21)
-- **A4 / A5**(= D22 / D23)はテストパッドのみ
 - 各デジタルピンも ADC チャネルを持ち、A6–A20 として参照可能(A11 の欠番なし・連番)(D30 / D31 を除く)
 
 ---
