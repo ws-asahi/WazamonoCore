@@ -41,13 +41,14 @@ jobs:
       matrix:
         include:
           # The Clock menu offers 24/20/16/12 MHz internal on every board
-          # (24internal is the default on Tachi and Kunai). Tsurugi carries a
-          # 24 MHz crystal and defaults to it (24crystal, CLOCK_SOURCE=1).
+          # (24internal is the default on Kunai). Tachi and Tsurugi carry a
+          # 24 MHz crystal and default to it (24crystal, CLOCK_SOURCE=1).
           # usbeps defaults to the first entry (ep8), so both endpoint
           # variants are spelled out explicitly; the ep16 build
-          # (USB_EP_SLOTS=16) is covered once, on Tachi.
-          - board: "Wazamono Tachi (AVR64DU32)"
-            fqbn: "WazamonoCore:megaavr:wazamonotachi:clock=24internal,usbeps=ep8"
+          # (USB_EP_SLOTS=16) is covered once, on Tachi, which also keeps a
+          # 24 MHz internal build of that board in the matrix.
+          - board: "Wazamono Tachi (AVR64DU32, 24 MHz crystal)"
+            fqbn: "WazamonoCore:megaavr:wazamonotachi:clock=24crystal,usbeps=ep8"
           - board: "Wazamono Tachi (AVR64DU32, 16 EP)"
             fqbn: "WazamonoCore:megaavr:wazamonotachi:clock=24internal,usbeps=ep16"
           - board: "Wazamono Tsurugi (AVR64DU32, 24 MHz crystal)"

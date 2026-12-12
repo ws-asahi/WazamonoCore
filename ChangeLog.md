@@ -6,6 +6,20 @@ The change history of WazamonoCore. WazamonoCore is the Arduino core for the Waz
 
 ## Unreleased
 
+### Tachi: 24 MHz crystal, TX / RX LEDs moved to PF4 / PF5 (pin map rev.6)
+
+The production Tachi board carries a 24 MHz crystal (X1, Epson TSX-3225 X1E0000210127, 11 pF load capacitors) on PA0 / PA1 - the same part and circuit as Tsurugi. The two USB-CDC activity LEDs move from PA0 / PA1 to PF4 / PF5, which were the A4 / A5 test pads of pin map rev.5.
+
+- **Clock menu: `24 MHz external` (the on-board crystal X1) added as the first entry, so it is the default** (`boards.txt`; `clock=24crystal`, `CLOCK_SOURCE=1`). The internal 24 / 20 / 16 / 12 MHz entries are unchanged and stay selectable. A build that names `clock=24internal` explicitly is not affected; a build that relied on the menu default now uses the crystal. **The earlier prototype boards have no crystal: build for them with an internal entry** (with the default they stop in the core's clock-timeout blink code).
+- **`D30` / `D31` (`LED_BUILTIN_TX` / `LED_BUILTIN_RX`, `TXLED0/1` / `RXLED0/1`, `TX_RX_LED_INIT`) keep their numbers and meaning but are now PF4 / PF5** (`variants/WazamonoTachi/pins_arduino.h`, `wazamono_tachi_init.cpp`). Sketches that use the names or the numbers 30 / 31 need no change; code that drove `PORTA` bits 0 / 1 directly must be changed. On an earlier prototype board the LEDs on PA0 / PA1 stay dark with this core.
+- **PA0 / PA1 are reserved for the crystal under every clock option**: table index 24 / 25 as `NOT_A_PIN`, `NUM_INTERNALLY_USED_PINS` fixed at 2. The USART0 default position and TWI0 ALT3 (both PA0 / PA1) were already not offered on Tachi. The pin tables keep 34 entries (PF6 / PF7 = 32 / 33).
+- **`D22` / `D23` are no longer defined; `A4` / `A5` go back to being compatibility aliases for the gap indices 22 / 23**, as before rev.5: they exist so that Pro Micro sketches compile (SparkFun's promicro variant defines them for unrouted pins) and do nothing at run time. PF4 / PF5 keep their ADC channels (`AIN20` / `AIN21`, also reachable as `analogRead(D30)` / `analogRead(D31)`), but they are LED pins now.
+- **Crystal drive range fixed at the datasheet's 24 MHz range** (`USE_XTAL_DRIVE = CLKCTRL_FRQRANGE_24M_gc`, `USE_CSUTHF = CLKCTRL_CSUTHF_4K_gc` in the variant, as on Tsurugi; DS40002548B 12.17, Table 35-13). `XOSCHFCTRLA` is written as 0x29.
+- The USB bootloader is unchanged: it runs on the internal oscillator, blinks PF3 only, never touches PA0 / PA1 or PF4 / PF5 and does not need to be re-flashed.
+- Documentation (`WazamonoTachi.md`): crystal, clock options and the behaviour when the crystal does not start; pin table, analog aliases and LED rows. The PWMTest example comments are brought in line.
+- CI compiles Tachi with `clock=24crystal`; the 16-endpoint build keeps `clock=24internal` and the 16 MHz internal build is kept.
+
+Compile-checked for all five clock options (core + variant + a test sketch, avr-gcc 15.2.0-wazamono2, invoked directly with the platform.txt flags); **not yet run on the crystal-equipped board**.
 ### Wire: `Wire.begin()` turns on the internal I2C pull-ups (all boards)
 
 Until now the Wire library left the internal pull-ups off unless the sketch called `Wire.usePullups()` (DxCore behaviour). Sketches and shields written for the Uno R3 or the Pro Micro rely on a bare `Wire.begin()`, and Tsurugi board Rev.0.5 adds a Qwiic connector behind a two-FET level shifter (Q2 / Q3) whose +5V side has no pull-up other than the MCU's: a released SDA / SCL line has to get above the 0.7 x VDD = 3.5 V of the I2C input level (DS40002548B Table 35-6).

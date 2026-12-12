@@ -25,16 +25,15 @@ const PROGMEM_MAPPED uint8_t MyTimers[] = {
  * padding so that indexing matches the PORTMUX register values.
  * PC3 (Tachi D4 / Tsurugi D7 / Kunai D0) is a plain header GPIO on every
  * board, so the PORTC row lists it as WO3.
- * PA0/PA1: on Tsurugi they carry the crystal; on Tachi they drive the on-board
- * TX/RX activity LEDs (D30/D31), which the CDC stack also toggles - both are
- * excluded here. On Kunai they are free GPIO (D4/D5).
+ * PA0/PA1: on Tachi and Tsurugi they carry the crystal and are excluded here.
+ * On Kunai they are free GPIO (D4/D5).
  */
 const PROGMEM_MAPPED uint8_t TCA0pinsets[] = {
   /* PORTA (mux 0) */
   #if defined(ARDUINO_AVR_KUNAI)
     PIN_PA0,   PIN_PA1,    /* D4, D5 - internal oscillator, pins are free */
   #else
-    NOT_A_PIN, NOT_A_PIN,  /* PA0/PA1: crystal on Tsurugi, on-board LEDs on Tachi */
+    NOT_A_PIN, NOT_A_PIN,  /* PA0/PA1: crystal on Tachi and Tsurugi */
   #endif
   PIN_PA2,   PIN_PA3,   PIN_PA4,   PIN_PA5,
   /* PORTB (mux 1) - no PORTB on the DU-series */
@@ -68,12 +67,12 @@ const PROGMEM_MAPPED uint8_t TCBpinsets[] = {
   #if defined(ARDUINO_AVR_KUNAI)
     NOT_A_PIN,            /* TCB0 alt WO = PF4, not bonded out on Kunai */
   #else
-    PIN_PF4,              /* TCB0 alt WO (Tachi: A4 / Tsurugi: D8) */
+    PIN_PF4,              /* TCB0 alt WO (Tachi: D30 = TX LED / Tsurugi: D8) */
   #endif
   PIN_PA3,                /* TCB1 default WO (Tachi: D3 / Tsurugi: D19 / Kunai: D2) */
   #if defined(ARDUINO_AVR_KUNAI)
     NOT_A_PIN,            /* TCB1 alt WO = PF5, not bonded out on Kunai */
   #else
-    PIN_PF5,              /* TCB1 alt WO (Tachi: A5 / Tsurugi: D7) */
+    PIN_PF5,              /* TCB1 alt WO (Tachi: D31 = RX LED / Tsurugi: D7) */
   #endif
 };

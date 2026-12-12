@@ -8,11 +8,12 @@
 #  Derived from DxCore's avrduusb (USB-CDC bootloader) definition;
 #  DxCore (C) Spence Konde, LGPL 2.1. Customizations (C) Workshop Asahi.
 #
-#  Tachi and Kunai are crystal-less and run from the internal OSCHF (Clock
-#  menu: 24 MHz default, 20/16/12 MHz selectable). Tsurugi carries a 24 MHz
-#  crystal on PA0/PA1, which is its default clock; the same internal OSCHF
-#  options remain selectable there. USB always runs from OSCHF + PLL48M
-#  auto-tuned to the USB SOF, independent of the system clock source.
+#  Tachi and Tsurugi carry a 24 MHz crystal on PA0/PA1, which is their
+#  default clock; the internal OSCHF options (24/20/16/12 MHz) remain
+#  selectable there. Kunai is crystal-less and runs from the internal OSCHF
+#  (Clock menu: 24 MHz default, 20/16/12 MHz selectable). USB always runs from
+#  OSCHF + PLL48M auto-tuned to the USB SOF, independent of the system clock
+#  source.
 # =====================================================================
 
 menu.clock=Clock Speed
@@ -89,10 +90,17 @@ wazamonotachi.upload.wait_for_upload_port=true
 wazamonotachi.bootloader.file=hex/{bootloader.class}.hex
 wazamonotachi.bootloader.appspm=
 
-# --- Clock menu: internal OSCHF (crystal-less board), 24 MHz default; 12/16/20 MHz selectable.
-#     clocksource 0 = internal OSCHF. USB CLK_USB (48 MHz) = OSCHF's fixed 4 MHz tap + PLL48M,
-#     SOF-tuned, so it is independent of the main clock (CLK_PER only needs to be >= 12 MHz,
-#     DS40002548B 28.3.1.1). PA0/PA1 are not connected on this board (reserved). ---
+# --- Clock menu: the board carries a 24 MHz crystal (X1, Epson TSX-3225, on PA0/PA1 =
+#     XTALHF1/XTALHF2) and it is the default clock (first entry = IDE default). The internal
+#     OSCHF options (24/20/16/12 MHz) stay selectable; the crystal is then simply left idle -
+#     PA0/PA1 are wired to it and are never GPIO on this board, whatever the menu says.
+#     USB's 48 MHz comes from OSCHF's fixed 4 MHz tap + PLL48M auto-tuned to the USB SOF,
+#     independent of the main clock source (CLK_PER only needs to be >= 12 MHz,
+#     DS40002548B 28.3.1.1), so USB behaves the same with every entry.
+#     (The earlier prototype boards have no crystal: build for them with an internal entry.) ---
+wazamonotachi.menu.clock.24crystal=24 MHz external
+wazamonotachi.menu.clock.24crystal.build.speed=24
+wazamonotachi.menu.clock.24crystal.build.clocksource=1
 wazamonotachi.menu.clock.24internal=24 MHz internal
 wazamonotachi.menu.clock.24internal.build.speed=24
 wazamonotachi.menu.clock.24internal.build.clocksource=0
@@ -109,9 +117,9 @@ wazamonotachi.menu.clock.12internal.build.clocksource=0
 # --- millis()/micros() timer. TCB0 is the default so TCB1 stays free for
 #     D3 PWM and TCA0 stays free for D5-D10 PWM. ---
 
-# --- Locked to AVR64DU32 (chip submenu removed; rev.4 returned from the
-#     28-pin part to the 32-pin TQFP). Variant + bootloader hex fixed to
-#     Wazamono Tachi. ---
+# --- Locked to AVR64DU32 (chip submenu removed; the 32-pin part - TQFP-32
+#     on the early prototypes, VQFN-32 on the current board: same pins, same
+#     build). Variant + bootloader hex fixed to Wazamono Tachi. ---
 wazamonotachi.build.mcu=avr64du32
 wazamonotachi.build.variant=WazamonoTachi
 # build.highestcb = the highest-numbered TCB on this MCU. Upstream DxCore uses

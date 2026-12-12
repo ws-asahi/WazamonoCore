@@ -3,13 +3,14 @@
  * Part of WazamonoCore (a product-specific fork of SpenceKonde/DxCore).
  * (C) Workshop Asahi 2026.  DxCore is (C) Spence Konde, LGPL 2.1 (see LICENSE.md).
  *
- * Rev.5 (AVR64DU32) reproduces the Arduino Pro Micro / Leonardo (ATmega32U4)
- * RX/TX activity LEDs, both active-LOW, on PA0/PA1 (the XTALHF pins - the
- * board is crystal-less, so they are plain GPIO):
+ * The board reproduces the Arduino Pro Micro / Leonardo (ATmega32U4) RX/TX
+ * activity LEDs, both active-LOW, on PF4/PF5 (pin map rev.6; rev.5 had them
+ * on PA0/PA1, which now carry the 24 MHz crystal X1 - nothing here may ever
+ * drive PORTA bits 0/1):
  *
- *   - TX LED on PA0 (= D30 = LED_BUILTIN_TX): lit when CDC data is SENT
+ *   - TX LED on PF4 (= D30 = LED_BUILTIN_TX): lit when CDC data is SENT
  *     (device -> host).
- *   - RX LED on PA1 (= D31 = LED_BUILTIN_RX): lit when CDC data is RECEIVED
+ *   - RX LED on PF5 (= D31 = LED_BUILTIN_RX): lit when CDC data is RECEIVED
  *     (host -> device).
  *   - Each data event lights its LED and (re)arms a 100-tick one-shot; the USB
  *     Start-of-Frame (~1 ms) decrements the one-shot and turns the LED off when
@@ -44,12 +45,13 @@
  * here override the weak defaults. (Confirmed necessary, including under -flto.) */
 extern "C" { __attribute__((used)) char wazamono_tachi_variant_keep = 0; }
 
-/* On-board activity LEDs (Pro Micro convention), both active-LOW, both in PORTA:
- *   TX LED = PA0 (= D30 / LED_BUILTIN_TX)
- *   RX LED = PA1 (= D31 / LED_BUILTIN_RX)
+/* On-board activity LEDs (Pro Micro convention), both active-LOW, both in PORTF:
+ *   TX LED = PF4 (= D30 / LED_BUILTIN_TX)
+ *   RX LED = PF5 (= D31 / LED_BUILTIN_RX)
  *   ON  = drive pin LOW  (OUTCLR);  OFF = drive pin HIGH (OUTSET). */
-#define TACHI_TXLED_bm    PIN0_bm    /* in PORTA */
-#define TACHI_RXLED_bm    PIN1_bm    /* in PORTA */
+#define TACHI_LED_PORT    PORTF
+#define TACHI_TXLED_bm    PIN4_bm    /* in PORTF */
+#define TACHI_RXLED_bm    PIN5_bm    /* in PORTF */
 #define TACHI_LED_PULSE   100        /* one-shot length in SOF ticks (~ms), = 32U4 TX_RX_LED_PULSE_MS */
 
 static volatile uint8_t s_rx_pulse = 0;   /* ticks remaining for RX LED one-shot */
@@ -59,28 +61,28 @@ static volatile uint8_t s_tx_pulse = 0;   /* ticks remaining for TX LED one-shot
  * LED pins OFF (driven HIGH, since active-LOW) and as outputs. Setting OUTSET
  * before DIRSET avoids a momentary lit flash when the pins become outputs. */
 void initVariant(void) {
-    PORTA.OUTSET = TACHI_TXLED_bm | TACHI_RXLED_bm;   /* OFF first */
-    PORTA.DIRSET = TACHI_TXLED_bm | TACHI_RXLED_bm;   /* then output */
+    TACHI_LED_PORT.OUTSET = TACHI_TXLED_bm | TACHI_RXLED_bm;   /* OFF first */
+    TACHI_LED_PORT.DIRSET = TACHI_TXLED_bm | TACHI_RXLED_bm;   /* then output */
 }
 
 extern "C" {
 
 /* CDC OUT data received (host -> device): light RX LED, (re)arm its one-shot. */
 void usb_cdc_on_rx_activity(void) {
-    PORTA.OUTCLR = TACHI_RXLED_bm;        /* ON (active-LOW) */
+    TACHI_LED_PORT.OUTCLR = TACHI_RXLED_bm;        /* ON (active-LOW) */
     s_rx_pulse   = TACHI_LED_PULSE;
 }
 
 /* CDC IN data sent (device -> host): light TX LED, (re)arm its one-shot. */
 void usb_cdc_on_tx_activity(void) {
-    PORTA.OUTCLR = TACHI_TXLED_bm;        /* ON (active-LOW) */
+    TACHI_LED_PORT.OUTCLR = TACHI_TXLED_bm;        /* ON (active-LOW) */
     s_tx_pulse   = TACHI_LED_PULSE;
 }
 
 /* USB SOF (~1 ms): tick each one-shot; when it expires, turn that LED off. */
 void usb_cdc_on_led_tick(void) {
-    if (s_rx_pulse && !--s_rx_pulse) PORTA.OUTSET = TACHI_RXLED_bm;  /* OFF */
-    if (s_tx_pulse && !--s_tx_pulse) PORTA.OUTSET = TACHI_TXLED_bm;  /* OFF */
+    if (s_rx_pulse && !--s_rx_pulse) TACHI_LED_PORT.OUTSET = TACHI_RXLED_bm;  /* OFF */
+    if (s_tx_pulse && !--s_tx_pulse) TACHI_LED_PORT.OUTSET = TACHI_TXLED_bm;  /* OFF */
 }
 
 /* Bus suspended (cable pulled or host asleep - DS40002548B 28.4.10): SOFs stop,
@@ -89,8 +91,8 @@ void usb_cdc_on_led_tick(void) {
  * alone. Same visible result as the 32U4, whose USB_Send() fails before it
  * reaches TXLED1 once the bus is gone. */
 void usb_cdc_on_bus_suspend(void) {
-    if (s_tx_pulse) { s_tx_pulse = 0; PORTA.OUTSET = TACHI_TXLED_bm; }  /* OFF */
-    if (s_rx_pulse) { s_rx_pulse = 0; PORTA.OUTSET = TACHI_RXLED_bm; }  /* OFF */
+    if (s_tx_pulse) { s_tx_pulse = 0; TACHI_LED_PORT.OUTSET = TACHI_TXLED_bm; }  /* OFF */
+    if (s_rx_pulse) { s_rx_pulse = 0; TACHI_LED_PORT.OUTSET = TACHI_RXLED_bm; }  /* OFF */
 }
 
 } /* extern "C" */
