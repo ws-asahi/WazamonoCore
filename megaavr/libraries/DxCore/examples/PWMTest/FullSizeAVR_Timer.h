@@ -67,12 +67,12 @@ const PROGMEM_MAPPED uint8_t TCBpinsets[] = {
   #if defined(ARDUINO_AVR_KUNAI)
     NOT_A_PIN,            /* TCB0 alt WO = PF4, not bonded out on Kunai */
   #else
-    PIN_PF4,              /* TCB0 alt WO (Tachi: D30 = TX LED / Tsurugi: D8) */
+    PIN_PF4,              /* TCB0 alt WO (Tachi: D17 = RX LED / Tsurugi: D8) */
   #endif
   PIN_PA3,                /* TCB1 default WO (Tachi: D3 / Tsurugi: D19 / Kunai: D2) */
   #if defined(ARDUINO_AVR_KUNAI)
     NOT_A_PIN,            /* TCB1 alt WO = PF5, not bonded out on Kunai */
   #else
-    PIN_PF5,              /* TCB1 alt WO (Tachi: D31 = RX LED / Tsurugi: D7) */
+    PIN_PF5,              /* TCB1 alt WO (Tachi: D30 = TX LED / Tsurugi: D7) */
   #endif
 };

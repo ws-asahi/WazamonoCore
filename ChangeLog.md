@@ -6,14 +6,34 @@ The change history of WazamonoCore. WazamonoCore is the Arduino core for the Waz
 
 ## Unreleased
 
+### Tachi: LED pin numbers follow the Pro Micro, LEDs fed from VCC (pin map rev.7)
+
+The three LED pins of the production Tachi board get new Arduino pin numbers: the RX / TX activity LEDs take the Pro Micro's numbers (17 / 30) and `LED_BUILTIN` takes 13, the number it has on Tsurugi and Kunai. The LEDs stay on PF3 / PF4 / PF5; the core swaps the RX / TX roles of PF4 and PF5, so that each activity LED matches the `RX` / `TX` mark printed next to it (pin map rev.6 had the two reversed against the silkscreen). On the board, all four LEDs are now fed from VCC (the MCU supply selected by JP1) instead of +3V3.
+
+| LED | rev.6 | rev.7 |
+|-----|-------|-------|
+| `LED_BUILTIN` (white) | D17 = PF3 | **D13** = PF3 |
+| `LED_BUILTIN_RX` (red) | D31 = PF5 | **D17** = **PF4** |
+| `LED_BUILTIN_TX` (red) | D30 = PF4 | D30 = **PF5** |
+
+- **`LED_BUILTIN` is 13** (`variants/WazamonoTachi/pins_arduino.h`; `D13` is defined, table index 13 is PF3). Sketches that use the name need no change. A sketch that wrote the number 17 or `D17` for the user LED now drives the RX LED. The LED is still active-LOW and still untouched by the core.
+- **`LED_BUILTIN_RX` is 17 and `LED_BUILTIN_TX` is 30, as on the Pro Micro.** The RX LED moves from D31 to D17; **`D31` is no longer defined** (table index 31 is a gap, the tables keep 34 entries). The TX LED keeps the number 30, but its MCU pin is PF5 now and the RX LED is on PF4: `TXLED0/1`, `RXLED0/1` and the activity-LED driver in `wazamono_tachi_init.cpp` follow. Code that drove `PORTF` bits 4 / 5 directly must swap the two.
+- `A20` stays on PF3, the MCU pin it has always named (that pin was D17 and is D13 now). D17 / D30 have no A-number; their ADC channels are `AIN20` / `AIN21`.
+- The OUT pin of CCL LUT3 (CustomLogic1 on Tachi) is PF3 as before, so it is listed as `D13` now (`CustomLogic.h`, CustomLogic README, DualUnits example).
+- LEDs on VCC: a pin driven HIGH leaves no voltage across its LED at 5 V and at 3.3 V, and nothing flows from +3V3 through the LEDs into the MCU pins while VCC is absent. The LEDs are brighter with JP1 at 5 V than at 3.3 V; the power LED is lit only once JP1 has been closed. No core change is involved (polarity and drive are the same).
+- The USB bootloader is unchanged: it blinks PF3 only and does not need to be re-flashed.
+- Documentation (`WazamonoTachi.md`): pin table, notes, analog section and LED table. The A-number column of the pin table in the header comment of `pins_arduino.h` is brought in line with the aliases the file defines (it still showed the numbering from before the A11 gap was dropped). Comments in the PWMTest, PinToPin and ServoMaxTest examples follow.
+
+Compile-checked (see the commit message); **not yet run on the board**.
+
 ### Tachi: 24 MHz crystal, TX / RX LEDs moved to PF4 / PF5 (pin map rev.6)
 
 The production Tachi board carries a 24 MHz crystal (X1, Epson TSX-3225 X1E0000210127, 11 pF load capacitors) on PA0 / PA1 - the same part and circuit as Tsurugi. The two USB-CDC activity LEDs move from PA0 / PA1 to PF4 / PF5, which were the A4 / A5 test pads of pin map rev.5.
 
 - **Clock menu: `24 MHz external` (the on-board crystal X1) added as the first entry, so it is the default** (`boards.txt`; `clock=24crystal`, `CLOCK_SOURCE=1`). The internal 24 / 20 / 16 / 12 MHz entries are unchanged and stay selectable. A build that names `clock=24internal` explicitly is not affected; a build that relied on the menu default now uses the crystal. **The earlier prototype boards have no crystal: build for them with an internal entry** (with the default they stop in the core's clock-timeout blink code).
-- **`D30` / `D31` (`LED_BUILTIN_TX` / `LED_BUILTIN_RX`, `TXLED0/1` / `RXLED0/1`, `TX_RX_LED_INIT`) keep their numbers and meaning but are now PF4 / PF5** (`variants/WazamonoTachi/pins_arduino.h`, `wazamono_tachi_init.cpp`). Sketches that use the names or the numbers 30 / 31 need no change; code that drove `PORTA` bits 0 / 1 directly must be changed. On an earlier prototype board the LEDs on PA0 / PA1 stay dark with this core.
+- **The activity LEDs (`LED_BUILTIN_TX` / `LED_BUILTIN_RX`, `TXLED0/1` / `RXLED0/1`, `TX_RX_LED_INIT`) are on PF4 / PF5** (`variants/WazamonoTachi/pins_arduino.h`, `wazamono_tachi_init.cpp`). Their pin numbers are those of pin map rev.7 (entry above). Sketches that use the names need no change; code that drove `PORTA` bits 0 / 1 directly must be changed. On an earlier prototype board the LEDs on PA0 / PA1 stay dark with this core.
 - **PA0 / PA1 are reserved for the crystal under every clock option**: table index 24 / 25 as `NOT_A_PIN`, `NUM_INTERNALLY_USED_PINS` fixed at 2. The USART0 default position and TWI0 ALT3 (both PA0 / PA1) were already not offered on Tachi. The pin tables keep 34 entries (PF6 / PF7 = 32 / 33).
-- **`D22` / `D23` are no longer defined; `A4` / `A5` go back to being compatibility aliases for the gap indices 22 / 23**, as before rev.5: they exist so that Pro Micro sketches compile (SparkFun's promicro variant defines them for unrouted pins) and do nothing at run time. PF4 / PF5 keep their ADC channels (`AIN20` / `AIN21`, also reachable as `analogRead(D30)` / `analogRead(D31)`), but they are LED pins now.
+- **`D22` / `D23` are no longer defined; `A4` / `A5` go back to being compatibility aliases for the gap indices 22 / 23**, as before rev.5: they exist so that Pro Micro sketches compile (SparkFun's promicro variant defines them for unrouted pins) and do nothing at run time. PF4 / PF5 keep their ADC channels (`AIN20` / `AIN21`, also reachable as `analogRead(D17)` / `analogRead(D30)`), but they are LED pins now.
 - **Crystal drive range fixed at the datasheet's 24 MHz range** (`USE_XTAL_DRIVE = CLKCTRL_FRQRANGE_24M_gc`, `USE_CSUTHF = CLKCTRL_CSUTHF_4K_gc` in the variant, as on Tsurugi; DS40002548B 12.17, Table 35-13). `XOSCHFCTRLA` is written as 0x29.
 - The USB bootloader is unchanged: it runs on the internal oscillator, blinks PF3 only, never touches PA0 / PA1 or PF4 / PF5 and does not need to be re-flashed.
 - Documentation (`WazamonoTachi.md`): crystal, clock options and the behaviour when the crystal does not start; pin table, analog aliases and LED rows. The PWMTest example comments are brought in line.

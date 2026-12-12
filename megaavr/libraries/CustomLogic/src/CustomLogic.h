@@ -22,9 +22,9 @@
  *     Tsurugi     D5 (PD0)   D6 (PD1)   D9 (PD2)   D10 (PD3)  D13 (PD6)
  *     Kunai       D4 (PA0)   D5 (PA1)   D3 (PA2)   D2 (PA3)   D8  (PA6)
  *   CustomLogic1  (not available on Kunai)
- *     Tachi       A1 (PF0)   A2 (PF1)   A3 (PF2)   D17 (PF3)  -
+ *     Tachi       A1 (PF0)   A2 (PF1)   A3 (PF2)   D13 (PF3)  -
  *     Tsurugi     A0 (PF0)   A1 (PF1)   A2 (PF2)   A3 (PF3)   -
- *   (Tachi: CustomLogic1's OUT = D17 is the on-board LED_BUILTIN, active-LOW,
+ *   (Tachi: CustomLogic1's OUT = D13 is the on-board LED_BUILTIN, active-LOW,
  *    with no header pin; use setOutput()/addOutput() for an external signal.)
  *
  * The result can also be sent to the event-output pins - setOutput()/

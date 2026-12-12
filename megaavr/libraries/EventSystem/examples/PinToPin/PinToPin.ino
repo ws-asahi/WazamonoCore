@@ -17,7 +17,7 @@
  *   Tachi      PORTA: D0  D1  D2  D3  D7  D8
  *              PORTC: D4
  *              PORTD: D5  D6  D9  D10 D14 D15 D16 A0
- *              PORTF: A1  A2  A3  A4  A5  D17
+ *              PORTF: A1  A2  A3  D13 D17 D30  (the last three are the on-board LEDs)
  *   Tsurugi    PORTA: D0  D1  D2  D3  A4  A5
  *              PORTC: D4
  *              PORTD: D5  D6  D9  D10 D11 D12 D13 AREF

@@ -10,7 +10,7 @@
  *     Tsurugi     D5    D6    D10
  *     Kunai       D6    D7    D5
  *   CustomLogic1
- *     Tachi       A1    A2    D17 (= on-board LED_BUILTIN, active-LOW)
+ *     Tachi       A1    A2    D13 (= on-board LED_BUILTIN, active-LOW)
  *     Tsurugi     A0    A1    A3
  */
 #include <CustomLogic.h>

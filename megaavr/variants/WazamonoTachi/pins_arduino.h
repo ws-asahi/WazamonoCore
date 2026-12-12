@@ -19,44 +19,52 @@
  *           USB CLK_USB (48 MHz) is produced by OSCHF + PLL48M and auto-tuned
  *           to the USB SOF, independently of the main clock source.
  *
- *  ===== Pin numbering: Pro Micro compatible (NONCANONICAL), rev.6 =====
+ *  ===== Pin numbering: Pro Micro compatible (NONCANONICAL), rev.7 =====
  *  (source: WazamonoTachi_Schematics.net + WazamonoTachi_ProMicro互換用ピン構成.csv)
  *   D#   MCU   Pro Micro role / notes                        A#,  AIN
- *   D0   PA5   RX  (Serial1 = USART0 RX, ALT1)               A12, AIN25
- *   D1   PA4   TX  (Serial1 = USART0 TX, ALT1)               A13, AIN24
- *   D2   PA2   SDA (I2C)                                     A14, AIN22
- *   D3   PA3   SCL (I2C) | ~PWM(TCB1 WO, default outlet)     A15, AIN23
+ *   D0   PA5   RX  (Serial1 = USART0 RX, ALT1)               A11, AIN25
+ *   D1   PA4   TX  (Serial1 = USART0 TX, ALT1)               A12, AIN24
+ *   D2   PA2   SDA (I2C)                                     A13, AIN22
+ *   D3   PA3   SCL (I2C) | ~PWM(TCB1 WO, default outlet)     A14, AIN23
  *   D4   PC3   ~PWM(TCB1 via LUT1-OUT) | LUT1-OUT            A6,  AIN31
- *   D5   PD0   ~PWM(TCA0 WO0) | LUT2-IN0                     A16, AIN0
+ *   D5   PD0   ~PWM(TCA0 WO0) | LUT2-IN0                     A15, AIN0
  *   D6   PD1   ~PWM(TCA0 WO1) | LUT2-IN1                     A7,  AIN1
- *   D7   PA6   ~PWM(TCB1 via LUT0-OUT alt) | USART0 XCK      A17, AIN26
+ *   D7   PA6   ~PWM(TCB1 via LUT0-OUT alt) | USART0 XCK      A16, AIN26
  *   D8   PA7   USART0 XDIR | AC0 OUT | EVOUTA | CLKOUT       A8,  AIN27
  *   D9   PD2   ~PWM(TCA0 WO2) | LUT2-IN2 | AINP0 | EVOUTD    A9,  AIN2
  *   D10  PD3   ~PWM(TCA0 WO3) | LUT2-OUT | AINN0             A10, AIN3
- *   D11..D13   (do not exist - gap, like the 32U4 Pro Micro)
- *   D14  PD5   MISO | ~PWM(TCA0 WO5)                         A18, AIN5
- *   D15  PD6   SCK  | Serial2 TX (USART1 ALT2)               A19, AIN6
- *   D16  PD4   MOSI | ~PWM(TCA0 WO4)                         A20, AIN4
- *   D17  PF3   LED_BUILTIN (on-board user LED, active-LOW,
- *              no header) | LUT3-OUT                         A21, AIN19
+ *   D11, D12   (do not exist - gap, like the 32U4 Pro Micro)
+ *   D13  PF3   LED_BUILTIN (on-board user LED, active-LOW,
+ *              no header; 13 = the Leonardo / Tsurugi / Kunai
+ *              LED_BUILTIN number) | LUT3-OUT                A20, AIN19
+ *   D14  PD5   MISO | ~PWM(TCA0 WO5)                         A17, AIN5
+ *   D15  PD6   SCK  | Serial2 TX (USART1 ALT2)               A18, AIN6
+ *   D16  PD4   MOSI | ~PWM(TCA0 WO4)                         A19, AIN4
+ *   D17  PF4   RX LED = LED_BUILTIN_RX (on-board, active-LOW,
+ *              no header; 17 = the Pro Micro RX LED number)  AIN20
  *   D18  PD7   A0 | SPI SS | Serial2 RX (USART1 ALT2) | VREFA    AIN7
  *   D19  PF0   A1 | LUT3-IN0                                 AIN16
  *   D20  PF1   A2 | LUT3-IN1                                 AIN17
  *   D21  PF2   A3 | LUT3-IN2 | EVOUTF                        AIN18
  *   D22..D29   (do not exist - gap; 22/23 are the values of the A4/A5
  *              compatibility aliases, 24/25 hold the crystal pins)
- *   D30  PF4   TX LED = LED_BUILTIN_TX (on-board, active-LOW,
- *              no header)                                    AIN20
- *   D31  PF5   RX LED = LED_BUILTIN_RX (on-board, active-LOW,
- *              no header)                                    AIN21
+ *   D30  PF5   TX LED = LED_BUILTIN_TX (on-board, active-LOW,
+ *              no header; 30 = the Pro Micro TX LED number)  AIN21
+ *   D31        (does not exist - gap)
  *   --- not exposed as a numbered Dn (present so the arrays are complete) ---
  *        PA0   XTALHF1 (24 MHz crystal X1)             index 24  (NOT_A_PIN)
  *        PA1   XTALHF2 (24 MHz crystal X1)             index 25  (NOT_A_PIN)
  *        PF6   RESET                                   index 32
  *        PF7   UPDI                                    index 33  (== PIN_PF7, highest)
  *   (rev.5 had the activity LEDs on PA0/PA1 and test pads A4/A5 on PF4/PF5;
- *    rev.6 gives PA0/PA1 to the crystal and moves the LEDs to PF4/PF5. D30
- *    and D31 keep their numbers and their meaning.)
+ *    rev.6 gave PA0/PA1 to the crystal and moved the LEDs to PF4/PF5.
+ *    rev.7 renumbers the three LED pins - the MCU pins of the LEDs do not
+ *    move, but the two activity LEDs trade roles:
+ *      PF3  LED_BUILTIN  D17 -> D13
+ *      PF4  TX LED (D30) -> RX LED (D17)
+ *      PF5  RX LED (D31) -> TX LED (D30)
+ *    so that RX = 17 and TX = 30 as on the Pro Micro, and LED_BUILTIN = 13 as
+ *    on the Tsurugi and the Kunai. D31 is gone.)
  *
  *  ===== Peripheral routing (set by this variant + boards.txt) =====
  *   TCA0  -> PORTD (WO0..WO5 = PD0..PD5 = D5/D6/D9/D10/D16/D14) : TCA0_PINS below
@@ -84,14 +92,15 @@
  *            LUT1: OUT = D4 (IN0..IN2 = PC0..PC2 do not exist on the 32-pin
  *            part - internal/event inputs only);
  *            LUT2: IN0/IN1/IN2 = D5/D6/D9, OUT = D10, alt OUT = D15;
- *            LUT3: IN0/IN1/IN2 = D19/D20/D21 (= A1/A2/A3), OUT = D17 (LED_BUILTIN).
+ *            LUT3: IN0/IN1/IN2 = D19/D20/D21 (= A1/A2/A3), OUT = D13 (LED_BUILTIN).
  *   AREF  -> PD7 (VREFA) doubles as analog input A0 (D18). Using an external
  *            analog reference costs A0 (and SPI SS / Serial2 RX).
- *   LED   -> three on-board LEDs, all active-LOW (+3V3 -> LED -> series
- *            resistor -> pin):
- *            PF3 (D17) = LED_BUILTIN (dedicated user LED, not touched by the
- *            core); PF4 (D30) = TX LED = LED_BUILTIN_TX and PF5 (D31) = RX LED
- *            = LED_BUILTIN_RX (USB-CDC activity, driven by
+ *   LED   -> three on-board LEDs, all active-LOW (VCC -> LED -> series
+ *            resistor -> pin; VCC is the MCU supply selected by JP1, so a
+ *            HIGH pin leaves no voltage across the LED at 5 V and at 3.3 V):
+ *            PF3 (D13) = LED_BUILTIN (dedicated user LED, not touched by the
+ *            core); PF4 (D17) = RX LED = LED_BUILTIN_RX and PF5 (D30) = TX LED
+ *            = LED_BUILTIN_TX (USB-CDC activity, driven by
  *            wazamono_tachi_init.cpp). Sketches may drive all three as GPIO.
  *   Serial-> native USB CDC (USBSerial), Leonardo/Micro convention.
  *
@@ -143,7 +152,7 @@
           ####   #  # # #  ###
           #      #  #  ##     #
           #     ### #   #  # */
-/* Digital pin number for each MCU pin (Pro Micro layout, rev.6 / AVR64DU32). */
+/* Digital pin number for each MCU pin (Pro Micro layout, rev.7 / AVR64DU32). */
 #define PIN_PA5 (0)   // D0  RX  (Serial1 = USART0 RX)
 #define PIN_PA4 (1)   // D1  TX  (Serial1 = USART0 TX)
 #define PIN_PA2 (2)   // D2  SDA
@@ -155,11 +164,12 @@
 #define PIN_PA7 (8)   // D8  USART0 XDIR / AC0 OUT / EVOUTA / CLKOUT
 #define PIN_PD2 (9)   // D9  TCA0 WO2 / AINP0 / EVOUTD
 #define PIN_PD3 (10)  // D10 TCA0 WO3 / AINN0
-//  no  D11..D13              (gap)
+//  no  D11, D12              (gap)
+#define PIN_PF3 (13)  // D13 LED_BUILTIN (active-LOW, on-board only) / LUT3-OUT
 #define PIN_PD5 (14)  // D14 MISO / TCA0 WO5
 #define PIN_PD6 (15)  // D15 SCK / Serial2 TX
 #define PIN_PD4 (16)  // D16 MOSI / TCA0 WO4
-#define PIN_PF3 (17)  // D17 LED_BUILTIN (active-LOW, on-board only) / LUT3-OUT
+#define PIN_PF4 (17)  // D17 RX LED = LED_BUILTIN_RX (active-LOW, on-board only)
 #define PIN_PD7 (18)  // D18 A0 / SPI SS / Serial2 RX / VREFA
 #define PIN_PF0 (19)  // D19 A1 / LUT3-IN0
 #define PIN_PF1 (20)  // D20 A2 / LUT3-IN1
@@ -167,8 +177,8 @@
 //  no  D22..D29              (gap; 22/23 = A4/A5 compatibility aliases)
 #define PIN_PA0 (24)  // XTALHF1 (24 MHz crystal X1) - not a GPIO
 #define PIN_PA1 (25)  // XTALHF2 (24 MHz crystal X1) - not a GPIO
-#define PIN_PF4 (30)  // D30 TX LED = LED_BUILTIN_TX (active-LOW, on-board only)
-#define PIN_PF5 (31)  // D31 RX LED = LED_BUILTIN_RX (active-LOW, on-board only)
+#define PIN_PF5 (30)  // D30 TX LED = LED_BUILTIN_TX (active-LOW, on-board only)
+//  no  D31                   (gap)
 #define PIN_PF6 (32)  // RESET
 #define PIN_PF7 (33)  // UPDI  (highest index -> sets NUM_DIGITAL_PINS = 34)
 
@@ -213,24 +223,24 @@
 #define USE_CSUTHF                     CLKCTRL_CSUTHF_4K_gc
 
 #if !defined(LED_BUILTIN)
-  #define LED_BUILTIN                  (PIN_PF3)   // D17, dedicated user LED (active-LOW)
+  #define LED_BUILTIN                  (PIN_PF3)   // D13, dedicated user LED (active-LOW)
 #endif
-#define LED_BUILTIN_TX                 (PIN_PF4)   // D30 = USB-CDC TX activity LED (active-LOW)
-#define LED_BUILTIN_RX                 (PIN_PF5)   // D31 = USB-CDC RX activity LED (active-LOW)
+#define LED_BUILTIN_TX                 (PIN_PF5)   // D30 = USB-CDC TX activity LED (active-LOW)
+#define LED_BUILTIN_RX                 (PIN_PF4)   // D17 = USB-CDC RX activity LED (active-LOW)
 
 /* 32U4 Leonardo / Pro Micro activity-LED helper macros, same semantics:
  * xxLED1 = ON, xxLED0 = OFF (both LEDs are active-LOW on this board too;
- * TX = PF4/D30, RX = PF5/D31). The 32U4 TX_RX_LED_INIT only touched DDR;
+ * TX = PF5/D30, RX = PF4/D17). The 32U4 TX_RX_LED_INIT only touched DDR;
  * here OUT is set HIGH (= off) before DIR so the LEDs cannot flash on.
  * As on the 32U4 (USBCore.cpp), the core's own CDC activity one-shot
  * (wazamono_tachi_init.cpp) drives the same pins, so a sketch holding an
  * LED on with these macros will see the same brief fight over the pin. */
 #define TX_RX_LED_INIT                 (PORTF.OUTSET = (PIN4_bm | PIN5_bm), \
                                         PORTF.DIRSET = (PIN4_bm | PIN5_bm))
-#define TXLED1                         (PORTF.OUTCLR = PIN4_bm)   /* TX LED (PF4/D30) ON  */
-#define TXLED0                         (PORTF.OUTSET = PIN4_bm)   /* TX LED (PF4/D30) OFF */
-#define RXLED1                         (PORTF.OUTCLR = PIN5_bm)   /* RX LED (PF5/D31) ON  */
-#define RXLED0                         (PORTF.OUTSET = PIN5_bm)   /* RX LED (PF5/D31) OFF */
+#define TXLED1                         (PORTF.OUTCLR = PIN5_bm)   /* TX LED (PF5/D30) ON  */
+#define TXLED0                         (PORTF.OUTSET = PIN5_bm)   /* TX LED (PF5/D30) OFF */
+#define RXLED1                         (PORTF.OUTCLR = PIN4_bm)   /* RX LED (PF4/D17) ON  */
+#define RXLED0                         (PORTF.OUTSET = PIN4_bm)   /* RX LED (PF4/D17) OFF */
 
 #ifdef CORE_ATTACH_OLD
   #define EXTERNAL_NUM_INTERRUPTS      (48)
@@ -244,7 +254,7 @@
 /* Explicit maps (NONCANONICAL numbering: arithmetic shortcuts cannot be used).
  * PA0/PA1 (the crystal) have no ADC channel on the DU (AIN20..27 are PF4..PF7
  * and PA2..PA7 - DS40002548B, ADC MUXPOS) and are not mapped. PF4/PF5 keep
- * their channels (AIN20/AIN21) although the pins now carry the TX/RX LEDs. */
+ * their channels (AIN20/AIN21) although the pins carry the RX/TX LEDs. */
 #define digitalPinToAnalogInput(p)  ( \
     (p) == PIN_PD0 ?  0 : (p) == PIN_PD1 ?  1 : (p) == PIN_PD2 ?  2 : (p) == PIN_PD3 ?  3 : \
     (p) == PIN_PD4 ?  4 : (p) == PIN_PD5 ?  5 : (p) == PIN_PD6 ?  6 : (p) == PIN_PD7 ?  7 : \
@@ -402,8 +412,10 @@
  * There is NO A11 gap: the Leonardo reserves A11 for D12, which does not
  * exist on the Pro Micro pinout at all, so no sketch that runs on this
  * board can rely on it. The extension aliases therefore continue densely:
- * A11..A16 over D0/D1/D2/D3/D5/D7 and A17..A20 over D14..D17 (A# = D# + 3
- * in that group). D30/D31 (PF4/PF5, the TX/RX LEDs) get no A# alias. */
+ * A11..A16 over D0/D1/D2/D3/D5/D7, A17..A19 over D14..D16 (A# = D# + 3 in
+ * that group) and A20 on PF3, the LED_BUILTIN pin. A20 stays on the MCU pin
+ * it has always named: the pin was D17 up to rev.6 and is D13 now.
+ * D17/D30 (PF4/PF5, the RX/TX LEDs) get no A# alias. */
 #define PIN_A0   (PIN_PD7)   // D18 (also SPI SS / Serial2 RX / VREFA)
 #define PIN_A1   (PIN_PF0)   // D19
 #define PIN_A2   (PIN_PF1)   // D20
@@ -424,12 +436,12 @@
 #define PIN_A17  (PIN_PD5)   // D14
 #define PIN_A18  (PIN_PD6)   // D15
 #define PIN_A19  (PIN_PD4)   // D16
-#define PIN_A20  (PIN_PF3)   // D17 (LED_BUILTIN)
+#define PIN_A20  (PIN_PF3)   // D13 (LED_BUILTIN)
 
 /* --- Uno R4 style number-prefixed digital pin aliases ---
  * D-number == Arduino digital pin number. Internal-only pins (PF6 RESET,
  * PF7 UPDI, PA0/PA1 crystal) are intentionally NOT exposed as Dn. The on-board
- * LEDs D17/D30/D31 ARE exposed so sketches can drive them by number.
+ * LEDs D13/D17/D30 ARE exposed so sketches can drive them by number.
  * #undef guards clear any stray macro definitions, matching the Uno R4 pattern. */
 #undef D0
 #undef D1
@@ -442,6 +454,7 @@
 #undef D8
 #undef D9
 #undef D10
+#undef D13
 #undef D14
 #undef D15
 #undef D16
@@ -451,7 +464,6 @@
 #undef D20
 #undef D21
 #undef D30
-#undef D31
 static const uint8_t D0  = PIN_PA5;  // RX (Serial1)
 static const uint8_t D1  = PIN_PA4;  // TX (Serial1)
 static const uint8_t D2  = PIN_PA2;  // SDA
@@ -463,16 +475,16 @@ static const uint8_t D7  = PIN_PA6;  // ~PWM(TCB1 via LUT0 alt) / USART0 XCK
 static const uint8_t D8  = PIN_PA7;  // USART0 XDIR / AC0 OUT / EVOUTA / CLKOUT
 static const uint8_t D9  = PIN_PD2;  // ~PWM
 static const uint8_t D10 = PIN_PD3;  // ~PWM
+static const uint8_t D13 = PIN_PF3;  // LED_BUILTIN (active-LOW, on-board only)
 static const uint8_t D14 = PIN_PD5;  // MISO / ~PWM
 static const uint8_t D15 = PIN_PD6;  // SCK / Serial2 TX
 static const uint8_t D16 = PIN_PD4;  // MOSI / ~PWM
-static const uint8_t D17 = PIN_PF3;  // LED_BUILTIN (active-LOW, on-board only)
+static const uint8_t D17 = PIN_PF4;  // RX LED = LED_BUILTIN_RX (active-LOW, on-board only)
 static const uint8_t D18 = PIN_PD7;  // A0 / SPI SS / Serial2 RX
 static const uint8_t D19 = PIN_PF0;  // A1
 static const uint8_t D20 = PIN_PF1;  // A2
 static const uint8_t D21 = PIN_PF2;  // A3 / EVOUTF
-static const uint8_t D30 = PIN_PF4;  // TX LED = LED_BUILTIN_TX (active-LOW, on-board only)
-static const uint8_t D31 = PIN_PF5;  // RX LED = LED_BUILTIN_RX (active-LOW, on-board only)
+static const uint8_t D30 = PIN_PF5;  // TX LED = LED_BUILTIN_TX (active-LOW, on-board only)
 
 static const uint8_t A0   = PIN_A0;
 static const uint8_t A1   = PIN_A1;
@@ -540,11 +552,11 @@ static const uint8_t A20  = PIN_A20;
     PD,         // 10 PD3  D10 (TCA0 WO3, dynamic)
     NOT_A_PORT, // 11 (gap)
     NOT_A_PORT, // 12 (gap)
-    NOT_A_PORT, // 13 (gap)
+    PF,         // 13 PF3  D13 LED_BUILTIN
     PD,         // 14 PD5  D14 MISO (TCA0 WO5, dynamic)
     PD,         // 15 PD6  D15 SCK/Serial2 TX
     PD,         // 16 PD4  D16 MOSI (TCA0 WO4, dynamic)
-    PF,         // 17 PF3  D17 LED_BUILTIN
+    PF,         // 17 PF4  D17 RX LED
     PD,         // 18 PD7  D18 A0/SS/Serial2 RX
     PF,         // 19 PF0  D19 A1
     PF,         // 20 PF1  D20 A2
@@ -557,8 +569,8 @@ static const uint8_t A20  = PIN_A20;
     NOT_A_PORT, // 27 (gap)
     NOT_A_PORT, // 28 (gap)
     NOT_A_PORT, // 29 (gap)
-    PF,         // 30 PF4  D30 TX LED
-    PF,         // 31 PF5  D31 RX LED
+    PF,         // 30 PF5  D30 TX LED
+    NOT_A_PORT, // 31 (gap)
     PF,         // 32 PF6  RESET
     PF          // 33 PF7  UPDI
   };
@@ -578,11 +590,11 @@ static const uint8_t A20  = PIN_A20;
     PIN3_bp,   // 10 PD3  D10 (TCA0 WO3, dynamic)
     NOT_A_PIN, // 11 (gap)
     NOT_A_PIN, // 12 (gap)
-    NOT_A_PIN, // 13 (gap)
+    PIN3_bp,   // 13 PF3  D13 LED_BUILTIN
     PIN5_bp,   // 14 PD5  D14 MISO (TCA0 WO5, dynamic)
     PIN6_bp,   // 15 PD6  D15 SCK/Serial2 TX
     PIN4_bp,   // 16 PD4  D16 MOSI (TCA0 WO4, dynamic)
-    PIN3_bp,   // 17 PF3  D17 LED_BUILTIN
+    PIN4_bp,   // 17 PF4  D17 RX LED
     PIN7_bp,   // 18 PD7  D18 A0/SS/Serial2 RX
     PIN0_bp,   // 19 PF0  D19 A1
     PIN1_bp,   // 20 PF1  D20 A2
@@ -595,8 +607,8 @@ static const uint8_t A20  = PIN_A20;
     NOT_A_PIN, // 27 (gap)
     NOT_A_PIN, // 28 (gap)
     NOT_A_PIN, // 29 (gap)
-    PIN4_bp,   // 30 PF4  D30 TX LED
-    PIN5_bp,   // 31 PF5  D31 RX LED
+    PIN5_bp,   // 30 PF5  D30 TX LED
+    NOT_A_PIN, // 31 (gap)
     PIN6_bp,   // 32 PF6  RESET
     PIN7_bp    // 33 PF7  UPDI
   };
@@ -615,11 +627,11 @@ static const uint8_t A20  = PIN_A20;
     PIN3_bm,   // 10 PD3  D10 (TCA0 WO3, dynamic)
     NOT_A_PIN, // 11 (gap)
     NOT_A_PIN, // 12 (gap)
-    NOT_A_PIN, // 13 (gap)
+    PIN3_bm,   // 13 PF3  D13 LED_BUILTIN
     PIN5_bm,   // 14 PD5  D14 MISO (TCA0 WO5, dynamic)
     PIN6_bm,   // 15 PD6  D15 SCK/Serial2 TX
     PIN4_bm,   // 16 PD4  D16 MOSI (TCA0 WO4, dynamic)
-    PIN3_bm,   // 17 PF3  D17 LED_BUILTIN
+    PIN4_bm,   // 17 PF4  D17 RX LED
     PIN7_bm,   // 18 PD7  D18 A0/SS/Serial2 RX
     PIN0_bm,   // 19 PF0  D19 A1
     PIN1_bm,   // 20 PF1  D20 A2
@@ -632,8 +644,8 @@ static const uint8_t A20  = PIN_A20;
     NOT_A_PIN, // 27 (gap)
     NOT_A_PIN, // 28 (gap)
     NOT_A_PIN, // 29 (gap)
-    PIN4_bm,   // 30 PF4  D30 TX LED
-    PIN5_bm,   // 31 PF5  D31 RX LED
+    PIN5_bm,   // 30 PF5  D30 TX LED
+    NOT_A_PIN, // 31 (gap)
     PIN6_bm,   // 32 PF6  RESET
     PIN7_bm    // 33 PF7  UPDI
   };
@@ -656,11 +668,11 @@ static const uint8_t A20  = PIN_A20;
     NOT_ON_TIMER, // 10 PD3  D10 (TCA0 WO3, dynamic)
     NOT_ON_TIMER, // 11 (gap)
     NOT_ON_TIMER, // 12 (gap)
-    NOT_ON_TIMER, // 13 (gap)
+    NOT_ON_TIMER, // 13 PF3  D13 LED_BUILTIN
     NOT_ON_TIMER, // 14 PD5  D14 MISO (TCA0 WO5, dynamic)
     NOT_ON_TIMER, // 15 PD6  D15 SCK/Serial2 TX
     NOT_ON_TIMER, // 16 PD4  D16 MOSI (TCA0 WO4, dynamic)
-    NOT_ON_TIMER, // 17 PF3  D17 LED_BUILTIN
+    NOT_ON_TIMER, // 17 PF4  D17 RX LED
     NOT_ON_TIMER, // 18 PD7  D18 A0/SS/Serial2 RX
     NOT_ON_TIMER, // 19 PF0  D19 A1
     NOT_ON_TIMER, // 20 PF1  D20 A2
@@ -673,8 +685,8 @@ static const uint8_t A20  = PIN_A20;
     NOT_ON_TIMER, // 27 (gap)
     NOT_ON_TIMER, // 28 (gap)
     NOT_ON_TIMER, // 29 (gap)
-    NOT_ON_TIMER, // 30 PF4  D30 TX LED
-    NOT_ON_TIMER, // 31 PF5  D31 RX LED
+    NOT_ON_TIMER, // 30 PF5  D30 TX LED
+    NOT_ON_TIMER, // 31 (gap)
     NOT_ON_TIMER, // 32 PF6  RESET
     NOT_ON_TIMER  // 33 PF7  UPDI
   };

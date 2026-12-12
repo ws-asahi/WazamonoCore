@@ -4,8 +4,9 @@
 
 #include <Servo.h>
 
-/* Twelve pins that exist on each Wazamono board. Tachi has no D11-D13 and
- * Kunai has no D13/D14, so the last slots differ per board. */
+/* Twelve pins that exist on each Wazamono board. Tachi has no D11/D12 (its
+ * D13 is the on-board LED, not a header pin) and Kunai has no D13/D14 on the
+ * header, so the last slots differ per board. */
 #if defined(ARDUINO_AVR_TACHI)
 const byte servopins[12] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 14};
 #elif defined(ARDUINO_AVR_TSURUGI)
