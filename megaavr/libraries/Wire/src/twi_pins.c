@@ -369,101 +369,134 @@ bool TWI0_swap(uint8_t state) {
 }
 
 
-void TWI0_usePullups() {
+/* Pull-up switching for the TWI0 pins.
+ *
+ * WazamonoCore: Wire.begin() turns the internal pull-ups of the TWI pins on and
+ * Wire.end() turns them off again, as the official Arduino AVR core does on the
+ * Uno R3 (see Wire.cpp). TWI0_usePullups() and TWI0_releasePullups() share the
+ * pin lookup below, so both always act on the same pins.
+ *   on        - true: pull-ups on (and OUT cleared, see below), false: pull-ups off
+ *   main_pins - the host pins (shared with the client unless dual mode is on)
+ *   dual_pins - the client-only pins of dual mode, if dual mode is on
+ * The pins are found through PORTMUX, so call this after swap()/pins(). */
+#define TWI_PULLUP(pinctrl, on) do { if (on) { (pinctrl) |= PORT_PULLUPEN_bm; } else { (pinctrl) &= ~PORT_PULLUPEN_bm; } } while (0)
+
+static void TWI0_setPullups(bool on, bool main_pins, bool dual_pins) {
   // make sure we don't get errata'ed: Clear the pins
   // and then turn on the pullups.
   #if defined(PORTMUX_TWIROUTEA) // Dx or Ex-series
     uint8_t portmux = PORTMUX.TWIROUTEA & PORTMUX_TWI0_gm;
-    PORT_t *port;
-    // PORTA and PORTC are present on all parts with a TWIROUTEA register
-    #if defined(__AVR_DU__)
-      port = &PORTA;
-    #else
-      if(portmux == PORTMUX_TWI0_ALT2_gc) {
-        port = &PORTC;
-      } else {
+    if (main_pins) {
+      PORT_t *port;
+      // PORTA and PORTC are present on all parts with a TWIROUTEA register
+      #if defined(__AVR_DU__)
         port = &PORTA;
+      #else
+        if(portmux == PORTMUX_TWI0_ALT2_gc) {
+          port = &PORTC;
+        } else {
+          port = &PORTA;
+        }
+      #endif
+      #if !defined(__AVR_DA__) && !defined(__AVR_DB__) //DD and EA, and presumably later parts, have an extra mux option.
+        if (portmux == 3) {
+          port->OUTCLR    = 0x03;  // bits 0 and 1
+          TWI_PULLUP(port->PIN0CTRL, on);
+          TWI_PULLUP(port->PIN1CTRL, on);
+        } else
+      #endif
+      {
+        port->OUTCLR    = 0x0C;  // bits 2 and 3
+        TWI_PULLUP(port->PIN2CTRL, on);
+        TWI_PULLUP(port->PIN3CTRL, on);
       }
-    #endif
-    #if !defined(__AVR_DA__) && !defined(__AVR_DB__) //DD and EA, and presumably later parts, have an extra mux option.
-      if (portmux == 3) {
-        port->OUTCLR    = 0x03;  // bits 0 and 1
-        port->PIN0CTRL |= PORT_PULLUPEN_bm;
-        port->PIN1CTRL |= PORT_PULLUPEN_bm;
-      } else
-    #endif
-    {
-      port->OUTCLR    = 0x0C;  // bits 2 and 3
-      port->PIN2CTRL |= PORT_PULLUPEN_bm;
-      port->PIN3CTRL |= PORT_PULLUPEN_bm;
     }
     #if defined(TWI0_DUALCTRL)   //Also handle slave pins, if enabled
-      if (TWI0.DUALCTRL & TWI_ENABLE_bm) {
+      if (dual_pins && (TWI0.DUALCTRL & TWI_ENABLE_bm)) {
         #if !(defined(__AVR_DA__) || defined(__AVR_DB__))
           if (portmux == PORTMUX_TWI0_DEFAULT_gc ||
               portmux == PORTMUX_TWI0_ALT3_gc) {
             PORTC.OUTCLR    = 0x0C;
-            PORTC.PIN2CTRL |= PORT_PULLUPEN_bm;
-            PORTC.PIN3CTRL |= PORT_PULLUPEN_bm;
+            TWI_PULLUP(PORTC.PIN2CTRL, on);
+            TWI_PULLUP(PORTC.PIN3CTRL, on);
           }
         #else
           if (portmux == PORTMUX_TWI0_DEFAULT_gc) {
             PORTC.OUTCLR    = 0x0C;  // bits 2 and 3
-            PORTC.PIN2CTRL |= PORT_PULLUPEN_bm;
-            PORTC.PIN3CTRL |= PORT_PULLUPEN_bm;
+            TWI_PULLUP(PORTC.PIN2CTRL, on);
+            TWI_PULLUP(PORTC.PIN3CTRL, on);
           } else {
             PORTC.OUTCLR    = 0xC0;  // bits 6 and 7
-            PORTC.PIN6CTRL |= PORT_PULLUPEN_bm;
-            PORTC.PIN7CTRL |= PORT_PULLUPEN_bm;
+            TWI_PULLUP(PORTC.PIN6CTRL, on);
+            TWI_PULLUP(PORTC.PIN7CTRL, on);
           }
         #endif
       }
+    #else
+      (void) dual_pins;
     #endif
   #elif defined(PORTMUX_TWISPIROUTEA) // megaAVR 0-series
     uint8_t portmux = PORTMUX.TWISPIROUTEA & PORTMUX_TWI0_gm;
     PORT_t *port;
     // Note that all megaAVR 0-series parts have a PORTA, PORTC and PORTF!
-    if(portmux == PORTMUX_TWI0_ALT2_gc) {
-      port = &PORTC;
-    } else {
-      port = &PORTA;
+    if (main_pins) {
+      if(portmux == PORTMUX_TWI0_ALT2_gc) {
+        port = &PORTC;
+      } else {
+        port = &PORTA;
+      }
+      port->OUTCLR    = 0x0C;  // bits 2 and 3
+      TWI_PULLUP(port->PIN2CTRL, on);
+      TWI_PULLUP(port->PIN3CTRL, on);
     }
-    port->OUTCLR    = 0x0C;  // bits 2 and 3
-    port->PIN2CTRL |= PORT_PULLUPEN_bm;
-    port->PIN3CTRL |= PORT_PULLUPEN_bm;
     #if defined(TWI0_DUALCTRL)   //Also handle slave pins, if enabled
-      if (TWI0.DUALCTRL & TWI_ENABLE_bm) {
+      if (dual_pins && (TWI0.DUALCTRL & TWI_ENABLE_bm)) {
         if (portmux == PORTMUX_TWI0_DEFAULT_gc) {
           port = &PORTC;
         } else {
           port = &PORTF;
         }
         port->OUTCLR    = 0x0C;  // bits 2 and 3
-        port->PIN2CTRL |= PORT_PULLUPEN_bm;
-        port->PIN3CTRL |= PORT_PULLUPEN_bm;
+        TWI_PULLUP(port->PIN2CTRL, on);
+        TWI_PULLUP(port->PIN3CTRL, on);
       }
+    #else
+      (void) dual_pins;
     #endif
   #elif defined(MEGATINYCORE) && MEGATINYCORE_SERIES != 2  /* tinyAVR 0/1-series */
-    #if defined(PORTMUX_TWI0_bm) // 1-series with remappable TWI
-      if (PORTMUX.CTRLB & PORTMUX_TWI0_bm) {
-        PORTA.OUTCLR    = 0x06;
-        PORTA.PIN2CTRL |= PORT_PULLUPEN_bm;
-        PORTA.PIN1CTRL |= PORT_PULLUPEN_bm;
-      } else {
+    (void) dual_pins;
+    if (main_pins) {
+      #if defined(PORTMUX_TWI0_bm) // 1-series with remappable TWI
+        if (PORTMUX.CTRLB & PORTMUX_TWI0_bm) {
+          PORTA.OUTCLR    = 0x06;
+          TWI_PULLUP(PORTA.PIN2CTRL, on);
+          TWI_PULLUP(PORTA.PIN1CTRL, on);
+        } else {
+          PORTB.OUTCLR    = 0x03;  // bits 1 and 0.
+          TWI_PULLUP(PORTB.PIN1CTRL, on);
+          TWI_PULLUP(PORTB.PIN0CTRL, on);
+        }
+      #elif defined(__AVR_ATtinyxy2__) // 8-pin 0/1-series part
+        PORTA.OUTCLR    = 0x06;  // bits 2 and 1.
+        TWI_PULLUP(PORTA.PIN2CTRL, on);
+        TWI_PULLUP(PORTA.PIN1CTRL, on);
+      #else // 0-series or 2-series part with no remapping options
         PORTB.OUTCLR    = 0x03;  // bits 1 and 0.
-        PORTB.PIN1CTRL |= PORT_PULLUPEN_bm;
-        PORTB.PIN0CTRL |= PORT_PULLUPEN_bm;
-      }
-    #elif defined(__AVR_ATtinyxy2__) // 8-pin 0/1-series part
-      PORTA.OUTCLR    = 0x06;  // bits 2 and 1.
-      PORTA.PIN2CTRL |= PORT_PULLUPEN_bm;
-      PORTA.PIN1CTRL |= PORT_PULLUPEN_bm;
-    #else // 0-series or 2-series part with no remapping options
-      PORTB.OUTCLR    = 0x03;  // bits 1 and 0.
-      PORTB.PIN1CTRL |= PORT_PULLUPEN_bm;
-      PORTB.PIN0CTRL |= PORT_PULLUPEN_bm;
-    #endif
+        TWI_PULLUP(PORTB.PIN1CTRL, on);
+        TWI_PULLUP(PORTB.PIN0CTRL, on);
+      #endif
+    }
+  #else
+    (void) on; (void) main_pins; (void) dual_pins;
   #endif
+}
+
+void TWI0_usePullups() {
+  TWI0_setPullups(true, true, true);
+}
+
+void TWI0_releasePullups(bool main_pins, bool dual_pins) {
+  TWI0_setPullups(false, main_pins, dual_pins);
 }
 
 //Check if TWI0 Master pins have a HIGH level: Bit0 = SDA, Bit 1 = SCL
@@ -672,39 +705,51 @@ bool TWI1_swap(uint8_t state) {
 }
 
 
-void TWI1_usePullups() {
+static void TWI1_setPullups(bool on, bool main_pins, bool dual_pins) {
   #if defined(PIN_WIRE1_SDA_PINSWAP_2) || defined(TWI1_DUALCTRL)
     uint8_t portmux = PORTMUX.TWIROUTEA & PORTMUX_TWI1_gm;
   #endif
-  PORT_t *port;
-  #if defined(PORTB) //All parts with a TWI1 have a PORTF
-    if (portmux == PORTMUX_TWI1_ALT2_gc) {
-      port = &PORTB;
-    } else {
+  if (main_pins) {
+    PORT_t *port;
+    #if defined(PORTB) //All parts with a TWI1 have a PORTF
+      if (portmux == PORTMUX_TWI1_ALT2_gc) {
+        port = &PORTB;
+      } else {
+        port = &PORTF;
+      }
+    #else
       port = &PORTF;
-    }
-  #else
-    port = &PORTF;
-  #endif
+    #endif
 
-  port->OUTCLR = 0x0C;  // bits 2 and 3
-  port->PIN2CTRL |= PORT_PULLUPEN_bm;
-  port->PIN3CTRL |= PORT_PULLUPEN_bm;
+    port->OUTCLR = 0x0C;  // bits 2 and 3
+    TWI_PULLUP(port->PIN2CTRL, on);
+    TWI_PULLUP(port->PIN3CTRL, on);
+  }
 
   #if defined(TWI0_DUALCTRL) && defined(PORTB)
-    if (TWI1.DUALCTRL & TWI_ENABLE_bm) {
+    if (dual_pins && (TWI1.DUALCTRL & TWI_ENABLE_bm)) {
       if (portmux == PORTMUX_TWI1_DEFAULT_gc) {
         PORTB.OUTCLR = 0x0C;  // bits 2 and 3
-        PORTB.PIN2CTRL |= PORT_PULLUPEN_bm;
-        PORTB.PIN3CTRL |= PORT_PULLUPEN_bm;
+        TWI_PULLUP(PORTB.PIN2CTRL, on);
+        TWI_PULLUP(PORTB.PIN3CTRL, on);
       } else {
         PORTB.OUTCLR = 0xC0;  // bits 6 and 7
-        PORTB.PIN6CTRL |= PORT_PULLUPEN_bm;
-        PORTB.PIN7CTRL |= PORT_PULLUPEN_bm;
+        TWI_PULLUP(PORTB.PIN6CTRL, on);
+        TWI_PULLUP(PORTB.PIN7CTRL, on);
       }
     }
+  #else
+    (void) dual_pins;
   #endif
   (void) portmux; //this is grabbed early, but depending on which part and hence what is conditionally compiled, may not go into the code. It will produce spurious warnings without this line
+}
+
+void TWI1_usePullups() {
+  TWI1_setPullups(true, true, true);
+}
+
+void TWI1_releasePullups(bool main_pins, bool dual_pins) {
+  TWI1_setPullups(false, main_pins, dual_pins);
 }
 
 //Check if TWI1 Master pins have a HIGH level: Bit0 = SDA, Bit 1 = SCL

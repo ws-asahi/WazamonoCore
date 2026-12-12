@@ -214,6 +214,11 @@ bool TwoWire::swap(uint8_t state) {
  *
  *            This function is using the PORTMUX value, so use it after swap()!
  *
+ *            WazamonoCore: begin() calls this itself and end() turns the pull-ups
+ *            off again (the behaviour of the official Arduino AVR core), so a
+ *            sketch does not need to call it. To run without the internal pull-ups,
+ *            switch them off after begin(), exactly as on an Uno R3:
+ *              digitalWrite(SDA, LOW); digitalWrite(SCL, LOW);
  *
  *@param      void
  *
@@ -229,6 +234,29 @@ void TwoWire::usePullups(void) {
   #else
     TWI0_usePullups();
   #endif
+}
+
+
+/**
+ *@brief      TWI_releasePullups turns the PULL-UP on the TWI pins off again
+ *
+ *            Counterpart of usePullups(), used by endMaster() and endSlave().
+ *
+ *@param      TWI_t *module - the TWI module whose pins are released
+ *@param      bool main_pins - the host pins (shared with the client unless dual mode is on)
+ *@param      bool dual_pins - the client-only pins of dual mode, if dual mode is on
+ *
+ *@return     void
+ */
+static void TWI_releasePullups(TWI_t *module, bool main_pins, bool dual_pins) {
+  #if defined(TWI1)
+    if (&TWI1 == module) {
+      TWI1_releasePullups(main_pins, dual_pins);
+      return;
+    }
+  #endif
+  (void) module;
+  TWI0_releasePullups(main_pins, dual_pins);
 }
 
 
@@ -303,6 +331,8 @@ void TwoWire::begin(void) {
     TWI0_ClearPins();                               // Only one option is possible
   #endif
 
+  usePullups();                                     // Internal pull-ups on while Wire is in use, see end()
+
   _bools._hostEnabled    = 1;
   TWI_t* module = _module;
   module->MCTRLA        = TWI_ENABLE_bm;  // Master Interrupt flags stay disabled
@@ -354,6 +384,8 @@ void TwoWire::begin(uint8_t address, bool receive_broadcast, uint8_t second_addr
   #else
     TWI0_ClearPins();
   #endif
+
+  usePullups();                                 // Internal pull-ups on while Wire is in use, see end()
 
   _bools._clientEnabled = 1;
   client_irq_mask = TWI_COLL_bm;
@@ -483,6 +515,13 @@ void TwoWire::endMaster(void) {
     _module->MCTRLA = 0x00;
     _module->MBAUD  = 0x00;
     _bools._hostEnabled  = 0x00;
+    // Pull-ups off on the host pins - unless the client is still running on these same pins (no dual mode)
+    #if defined(TWI_DUALCTRL)
+      bool hostPinsFree = (_bools._clientEnabled == 0) || (_module->DUALCTRL & TWI_ENABLE_bm);
+    #else
+      bool hostPinsFree = (_bools._clientEnabled == 0);
+    #endif
+    TWI_releasePullups(_module, hostPinsFree, false);
   }
 }
 
@@ -501,6 +540,9 @@ void TwoWire::endSlave(void) {
     _module->SCTRLA      = 0x00;
     _module->SADDRMASK   = 0x00;
     _bools._clientEnabled     = 0x00;
+    // Pull-ups off: the client-only pins of dual mode always, the shared pins unless the host is still running.
+    // (Has to come before DUALCTRL is cleared - that register tells which pins the client was using.)
+    TWI_releasePullups(_module, (_bools._hostEnabled == 0), true);
     #if defined(TWI_DUALCTRL)
       _module->DUALCTRL  = 0x00;    // Disable pin splitting when available
     #endif
@@ -1208,6 +1250,9 @@ uint8_t TwoWire::slaveTransactionOpen() {
 void TwoWire::enableDualMode(bool fmp_enable) {
   #if defined(TWI_DUALCTRL)
     _module->DUALCTRL = ((fmp_enable << TWI_FMPEN_bp) | TWI_ENABLE_bm);
+    if (_bools._clientEnabled) {    // begin(address) came first: the client-only pins still need their pull-ups
+      usePullups();
+    }
   #else
     badCall("enableDualMode was called, but device does not support it");
     (void) fmp_enable;    // Disable unused variable warning

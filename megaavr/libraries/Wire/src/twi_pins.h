@@ -54,6 +54,7 @@ void    TWI0_ClearPins();
 bool    TWI0_Pins(uint8_t sda_pin, uint8_t scl_pin);
 bool    TWI0_swap(uint8_t state);
 void    TWI0_usePullups();
+void    TWI0_releasePullups(bool main_pins, bool dual_pins);
 uint8_t TWI0_checkPinLevel();
 #if defined(TWI0_DUALCTRL)
   uint8_t TWI0_setConfig(bool smbuslvl, bool longsetup, uint8_t sda_hold, bool smbuslvl_dual, uint8_t sda_hold_dual);
@@ -66,6 +67,7 @@ uint8_t TWI0_checkPinLevel();
   bool    TWI1_Pins(uint8_t sda_pin, uint8_t scl_pin);
   bool    TWI1_swap(uint8_t state);
   void    TWI1_usePullups();
+  void    TWI1_releasePullups(bool main_pins, bool dual_pins);
   uint8_t TWI1_checkPinLevel();
   //  Much of this is commented out because nothing with a TWI1 doesn't have SMBus levels
   //  #if defined(TWI1_DUALCTRL)
