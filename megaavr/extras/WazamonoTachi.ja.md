@@ -231,9 +231,11 @@ SparkFun Pro Micro と同じ番号付けです。
 > Pro Micro と同じ D2/D3 に配置されています。  
 > 通常の `Wire.begin()` でそのまま使えます。  
 > 
-> `Wire.begin()` で SDA/SCL の内蔵プルアップ(約 20 kΩ)が有効になり、`Wire.end()` で解除されます(Pro Micro と同じ動作)。プルアップ先は VCC(JP1 で選択した 5V または 3.3V)です。  
+> `Wire.begin()` で SDA/SCL の内蔵プルアップ(約 20 kΩ)が有効になり、`Wire.end()` で解除されます。
+> プルアップ電圧は VCC(JP1 で選択した 5V または 3.3V)です。  
 > 内蔵プルアップは弱いため、配線が長い場合・デバイスが多い場合・400 kHz で使う場合は、SDA/SCL と VCC の間に外付けのプルアップ抵抗(4.7 kΩ 程度)を追加してください。  
-> 内蔵プルアップを使わない場合は、Pro Micro と同じく `Wire.begin()` の後で `digitalWrite(SDA, LOW); digitalWrite(SCL, LOW);` を実行します。5V 動作で 3.3V にプルアップされた I2C バスへ接続する場合は、バスの電圧が 3.3V を超えないよう無効にしてください。  
+> 内蔵プルアップを使わない場合は、Pro Micro と同じく `Wire.begin()` の後で `digitalWrite(SDA, LOW); digitalWrite(SCL, LOW);` を実行します。
+> 5V 動作で 3.3V にプルアップされた I2C バスへ接続する場合は、バスの電圧が 3.3V を超えないよう無効にしてください。  
 > 
 
 ---
