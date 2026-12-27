@@ -6,6 +6,16 @@ The change history of WazamonoCore. WazamonoCore is the Arduino core for the Waz
 
 ## Unreleased
 
+### avrdude 8.3 (8.3-wazamono3): PICkit 5 and other USB composite programmers work on Windows
+
+`platform.txt` now pins avrdude **8.3-wazamono3** (was 8.1-wazamono2), from [wazamono-toolchain `tools-15.2.0-wazamono3`](https://github.com/ws-asahi/wazamono-toolchain/releases/tag/tools-15.2.0-wazamono3). avr-gcc stays at 15.2.0-wazamono2 (15.2.0-wazamono3 is built from the same sources and patches).
+
+- **Windows: the PICkit 5 is found.** 8.1-wazamono2 repackaged the official MSVC build of avrdude, which cannot open USB composite devices (avrdude #968): *Burn Bootloader* with a PICkit 5 ended in `no device found matching VID 0x04d8 ...`. 8.3-wazamono3 repackages the official MinGW build (libusb-1.0). Confirmed on hardware: *Burn Bootloader* on a Tsurugi (AVR64DU32) with a PICkit 5, all fuses and the bootloader verified. No driver change is needed.
+- **A missing programmer is now reported as an error.** avrdude 8.1 exited with code 0 when it found no programmer, so the IDE showed the upload as done; 8.3 exits with 1.
+- **Manual installations: run `tools/setup_toolchain.{sh,bat}` again** to get the new avrdude. The script now installs the versions pinned in `megaavr/platform.txt` (it used the `toolsDependencies` of the newest platform in the index, which always lags behind the development tree). If `platform.txt` has no pins it falls back to the previous behaviour.
+- `docs/package_wazamono_index.json` lists the avrdude 8.3-wazamono3 archives (five hosts). The 0.0.7 platform entry is unchanged: Boards Manager installations of 0.0.7 keep avrdude 8.1-wazamono2 until the next release.
+- Not changed, not yet checked on hardware: *Upload Using Programmer* with the PICkit family. avrdude has no page erase for these programmers and erases the whole chip before writing, so the USB bootloader is expected to be lost by that command; burn the bootloader again afterwards. SerialUPDI is not affected.
+
 ### Tachi: LED pin numbers follow the Pro Micro, `LED_BUILTIN` lit by HIGH, LEDs fed from VCC (pin map rev.7)
 
 The three LED pins of the production Tachi board get new Arduino pin numbers: the RX / TX activity LEDs take the Pro Micro's numbers (17 / 30) and `LED_BUILTIN` takes 13, the number it has on Tsurugi and Kunai. The LEDs stay on PF3 / PF4 / PF5; the core swaps the RX / TX roles of PF4 and PF5, so that each activity LED matches the `RX` / `TX` mark printed next to it (pin map rev.6 had the two reversed against the silkscreen). On the board, all four LEDs are now fed from VCC (the MCU supply selected by JP1) instead of +3V3.

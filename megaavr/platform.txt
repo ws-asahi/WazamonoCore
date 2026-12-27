@@ -190,13 +190,15 @@ tools.wzavrdude.erase.pattern=
 # installed (platform.txt values are ignored), so a tool called "avrdude" can
 # never be pointed anywhere else. "wzavrdude" matches no installed tool, so the
 # path below is honoured as written.
-# The path is pinned to the avrdude version listed in
-# docs/package_wazamono_index.json (toolsDependencies). Board Manager installs
-# resolve it from the index; manual (sketchbook hardware/) installs get it from
-# tools/setup_toolchain.{sh,bat}, which places it at
-# hardware/WazamonoCore/tools/avrdude/<version>/. platform.local.txt is no
-# longer used: it only affected compilation, not upload / burn bootloader.
-tools.wzavrdude.path={runtime.tools.avrdude-8.1-wazamono2.path}
+# The path is pinned to one avrdude version. Board Manager installs resolve it
+# from docs/package_wazamono_index.json (toolsDependencies of the release must
+# list the same version); manual (sketchbook hardware/) installs get it from
+# tools/setup_toolchain.{sh,bat}, which reads the pins in this file and places
+# the tool at hardware/WazamonoCore/tools/avrdude/<version>/. platform.local.txt
+# is no longer used: it only affected compilation, not upload / burn bootloader.
+# 8.3-wazamono3 is the first version whose Windows build can talk to USB
+# composite programmers (PICkit 5 etc.); do not go back to 8.1-wazamono2.
+tools.wzavrdude.path={runtime.tools.avrdude-8.3-wazamono3.path}
 tools.wzavrdude.cmd.path={path}/bin/avrdude
 tools.wzavrdude.config.path={path}/etc/avrdude.conf
 tools.wzavrdude.network_cmd={runtime.tools.arduinoOTA.path}/bin/arduinoOTA

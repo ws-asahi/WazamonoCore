@@ -2,9 +2,9 @@
 # ============================================================================
 #  tools/setup_toolchain.sh  -  WazamonoCore 手動インストール用ツールチェーン配置スクリプト
 #
-#  docs/package_wazamono_index.json(ボードマネージャ用インデックス)を読み、最新の
-#  platform が要求する avr-gcc / avrdude(toolsDependencies)をダウンロードして、
-#  このディレクトリ(hardware/WazamonoCore/tools/)に Arduino IDE が認識する形で配置します:
+#  megaavr/platform.txt がピン留めしている avr-gcc / avrdude のバージョンを、
+#  docs/package_wazamono_index.json(ボードマネージャ用インデックス)から探して
+#  ダウンロードし、このディレクトリ(hardware/WazamonoCore/tools/)に Arduino IDE が認識する形で配置します:
 #
 #      <sketchbook>/hardware/WazamonoCore/
 #          megaavr/                        <- コア(platform.txt など)
@@ -16,6 +16,8 @@
 #  スケッチ書き込み・ブートローダ書き込みの全てでこのツールが使われます。
 #  platform.txt はこの <name>-<version> をピン留めして参照しています。
 #  (platform.local.txt は不要です。あれば削除します。)
+#  platform.txt にピン留めが無い場合は、インデックス内の最新 platform の
+#  toolsDependencies を使います。
 #
 #  使い方:  tools/setup_toolchain.sh [--force] [--index FILE]
 #      --force       既に配置済みでも削除して入れ直す
@@ -37,7 +39,7 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --force) FORCE=1 ;;
     --index) shift; INDEX="$1" ;;
-    -h|--help) sed -n '2,27p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,29p' "$0"; exit 0 ;;
     *) echo "unknown option: $1" >&2; exit 2 ;;
   esac
   shift
@@ -56,13 +58,27 @@ esac
 
 need() { command -v "$1" >/dev/null 2>&1; }
 
-# ---- インデックスから「最新 platform の toolsDependencies」を解決 --------------
+# ---- 必要なツール: platform.txt のピン留め ({runtime.tools.<name>-<version>.path}) ----
+# 出力(ファイル): "name version" を 1 行ずつ。開発中のツリーは、インデックスに
+# 載っている最新リリースより新しいツールを要求することがあるため、こちらを優先する。
+PT="${ROOT}/megaavr/platform.txt"
+read_pins() {  # $1 = output file
+  : > "$1"
+  [ -f "$PT" ] || return 0
+  { grep -v '^[[:space:]]*#' "$PT" \
+      | grep -oE '\{runtime\.tools\.[a-z][a-z-]*-[0-9][^}]*\.path\}' \
+      | sed -E 's/^\{runtime\.tools\.([a-z][a-z-]*)-([0-9][^}]*)\.path\}$/\1 \2/' \
+      | sort -u > "$1"; } || true
+}
+
+# ---- インデックスから各ツールのアーカイブを解決 ------------------------------
+# ピン留めが無ければ「最新 platform の toolsDependencies」を使う
 # 出力(ファイル): name<TAB>version<TAB>archiveFileName<TAB>url<TAB>sha256 (ホスト用が無い行は url が空)
 # python3 → jq の順に試す(どちらかがあればよい)
 resolve_py() {
-  python3 - "$INDEX" "$HOST" > "$1" <<'PY'
+  python3 - "$INDEX" "$HOST" "$2" > "$1" <<'PY'
 import json, sys
-idx, host = sys.argv[1], sys.argv[2]
+idx, host, pins = sys.argv[1], sys.argv[2], sys.argv[3]
 d = json.load(open(idx, encoding="utf-8"))
 def vkey(v):
     return [(0, int(p)) if p.isdigit() else (1, p) for p in v.replace("-", ".").split(".")]
@@ -75,7 +91,10 @@ for pkg in d["packages"]:
     for pl in pkg.get("platforms", []):
         if best is None or vkey(pl["version"]) > vkey(best["version"]):
             best = pl
-for dep in best.get("toolsDependencies", []):
+deps = [dict(zip(("name", "version"), l.split())) for l in open(pins) if len(l.split()) == 2]
+if not deps:
+    deps = best.get("toolsDependencies", [])
+for dep in deps:
     t = tools.get((dep["name"], dep["version"]))
     sysd = next((s for s in (t["systems"] if t else []) if s["host"] == host), None)
     if sysd:
@@ -85,18 +104,19 @@ for dep in best.get("toolsDependencies", []):
 PY
 }
 resolve_jq() {
-  jq -r --arg host "$HOST" '
+  jq -r --arg host "$HOST" --arg pins "$(cat "$2")" '
     ( [.packages[].platforms[]] | max_by(.version | split(".") | map(tonumber? // 0)) ) as $pl
     | ( [.packages[].tools[]] ) as $tools
-    | $pl.toolsDependencies[]
+    | ( [ $pins | split("\n")[] | select(length > 0) | split(" ") | {name: .[0], version: .[1]} ] ) as $pinned
+    | ( if ($pinned | length) > 0 then $pinned else $pl.toolsDependencies end )[]
     | . as $dep
     | ( [ $tools[] | select(.name==$dep.name and .version==$dep.version) | .systems[] | select(.host==$host) ] | first ) as $s
     | [$dep.name, $dep.version, ($s.archiveFileName // ""), ($s.url // ""), (($s.checksum // "") | sub("^SHA-256:";""))] | @tsv
   ' "$INDEX" > "$1"
 }
-resolve() {  # $1 = output file
-  if need python3 && resolve_py "$1" 2>/dev/null && [ -s "$1" ]; then return 0; fi
-  if need jq && resolve_jq "$1" 2>/dev/null && [ -s "$1" ]; then return 0; fi
+resolve() {  # $1 = output file, $2 = pins file
+  if need python3 && resolve_py "$1" "$2" 2>/dev/null && [ -s "$1" ]; then return 0; fi
+  if need jq && resolve_jq "$1" "$2" 2>/dev/null && [ -s "$1" ]; then return 0; fi
   echo "ERROR: could not read ${INDEX} (python3 or jq is required)" >&2
   return 1
 }
@@ -155,7 +175,13 @@ install_tool() {  # name version archive url sha256
 
 echo "Index : ${INDEX}"
 echo "Host  : ${HOST}"
-resolve "${WORK}/tools.lst" || exit 1
+read_pins "${WORK}/pins.lst"
+if [ -s "${WORK}/pins.lst" ]; then
+  echo "Tools : pinned in megaavr/platform.txt"
+else
+  echo "Tools : toolsDependencies of the newest platform in the index (no pins in platform.txt)"
+fi
+resolve "${WORK}/tools.lst" "${WORK}/pins.lst" || exit 1
 INSTALLED=""
 while IFS=$'\t' read -r name ver archive url sum; do
   [ -n "$name" ] || continue
@@ -164,7 +190,6 @@ while IFS=$'\t' read -r name ver archive url sum; do
 done < "${WORK}/tools.lst"
 
 # ---- platform.txt のバージョン固定と一致しているか確認 ----------------------
-PT="${ROOT}/megaavr/platform.txt"
 if [ -f "$PT" ]; then
   for tv in $INSTALLED; do
     grep -q "runtime.tools.${tv}.path" "$PT" || \

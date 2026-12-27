@@ -3,9 +3,9 @@ setlocal EnableExtensions
 REM ============================================================================
 REM  tools\setup_toolchain.bat  -  toolchain installer for a MANUAL (sketchbook) install
 REM
-REM  Reads docs\package_wazamono_index.json (the Boards Manager index), takes the
-REM  avr-gcc / avrdude versions required by the newest platform (toolsDependencies)
-REM  and places them in THIS directory (hardware\WazamonoCore\tools\) in the layout
+REM  Takes the avr-gcc / avrdude versions pinned in megaavr\platform.txt, looks
+REM  them up in docs\package_wazamono_index.json (the Boards Manager index) and
+REM  places them in THIS directory (hardware\WazamonoCore\tools\) in the layout
 REM  the Arduino IDE recognises:
 REM
 REM      <sketchbook>\hardware\WazamonoCore\
@@ -17,7 +17,8 @@ REM  Arduino IDE 2 / arduino-cli registers hardware\<VENDOR>\tools\<name>\<versi
 REM  as {runtime.tools.<name>-<version>.path}, so compile, sketch upload AND
 REM  burn-bootloader all use these tools. platform.txt pins that exact
 REM  <name>-<version>. platform.local.txt is no longer needed (it is deleted
-REM  if present).
+REM  if present). If platform.txt has no pins, the toolsDependencies of the
+REM  newest platform in the index are used instead.
 REM
 REM  Usage:  tools\setup_toolchain.bat [--force]
 REM      --force   reinstall even if the tool is already present
@@ -52,7 +53,9 @@ echo Index : %INDEX%
 echo Host  : %HOST%
 
 REM ---- Parse the index with PowerShell: one line per tool (name|version|archive|url|sha256) ----
-REM      Uses toolsDependencies of the newest platform. url is empty when no archive exists for HOST.
+REM      Tools = the pins in megaavr\platform.txt ({runtime.tools.NAME-VERSION.path}); a development
+REM      tree can need newer tools than the newest release listed in the index. Without pins, the
+REM      toolsDependencies of the newest platform are used. url is empty when no archive exists for HOST.
 powershell.exe -NoProfile -ExecutionPolicy Bypass -Command ^
   "$ErrorActionPreference='Stop';" ^
   "$d = Get-Content -Raw -Encoding UTF8 '%INDEX%' | ConvertFrom-Json;" ^
@@ -60,15 +63,26 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -Command ^
   "$pls = @(); foreach ($p in $d.packages) { $pls += $p.platforms };" ^
   "$best = $pls | Sort-Object { (VKey $_.version) -join '.' } | Select-Object -Last 1;" ^
   "$tools = @(); foreach ($p in $d.packages) { $tools += $p.tools };" ^
+  "$deps = @(); $seen = @{};" ^
+  "if (Test-Path -LiteralPath '%ROOT%\megaavr\platform.txt') {" ^
+  "  foreach ($l in (Get-Content -Encoding UTF8 -LiteralPath '%ROOT%\megaavr\platform.txt')) {" ^
+  "    if ($l -match '^\s*#') { continue }" ^
+  "    foreach ($m in [regex]::Matches($l, '\{runtime\.tools\.([a-z][a-z-]*)-([0-9][^}]*)\.path\}')) {" ^
+  "      $k = $m.Groups[1].Value + '-' + $m.Groups[2].Value;" ^
+  "      if (-not $seen.ContainsKey($k)) { $seen[$k] = 1; $deps += New-Object PSObject -Property @{ name = $m.Groups[1].Value; version = $m.Groups[2].Value } }" ^
+  "    }" ^
+  "  }" ^
+  "};" ^
+  "if ($deps.Count -gt 0) { Write-Host 'Tools : pinned in megaavr\platform.txt' }" ^
+  "else { $deps = @($best.toolsDependencies); Write-Host ('Tools : toolsDependencies of platform ' + $best.version + ' (no pins in platform.txt)') };" ^
   "$out = @();" ^
-  "foreach ($dep in $best.toolsDependencies) {" ^
+  "foreach ($dep in $deps) {" ^
   "  $t = $tools | Where-Object { $_.name -eq $dep.name -and $_.version -eq $dep.version } | Select-Object -First 1;" ^
   "  $s = $null; if ($t) { $s = $t.systems | Where-Object { $_.host -eq '%HOST%' } | Select-Object -First 1 };" ^
   "  if ($s) { $out += ($dep.name,$dep.version,$s.archiveFileName,$s.url,($s.checksum -replace '^SHA-256:','')) -join '|' }" ^
   "  else    { $out += ($dep.name,$dep.version,'','','') -join '|' }" ^
   "};" ^
-  "Set-Content -Path '%WORK%\tools.lst' -Value $out -Encoding ASCII;" ^
-  "Write-Host ('Platform: ' + $best.version)" ^
+  "Set-Content -Path '%WORK%\tools.lst' -Value $out -Encoding ASCII" ^
   || (echo ERROR: failed to parse %INDEX%& goto :fail)
 
 set "INSTALLED="

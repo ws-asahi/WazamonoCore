@@ -92,7 +92,7 @@ Tachi and Tsurugi carry the **AVR64DU32**; the compact Kunai carries the **AVR32
 2. Open **Tools > Board > Boards Manager**, search for "**Wazamono**", and install
    **Wazamono Boards (AVR DU series)**.
 
-3. Along with the core itself, the dedicated toolchain (avr-gcc 15.2.0 / avrdude 8.1)
+3. Along with the core itself, the dedicated toolchain (avr-gcc 15.2.0 / avrdude 8.3)
    is downloaded and configured automatically. No further setup is required.
 
 See [Installation.md](Installation.md) for detailed steps and manual installation (for developers).

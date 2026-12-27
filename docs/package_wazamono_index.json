@@ -168,6 +168,47 @@
               "size": "3698367"
             }
           ]
+        },
+        {
+          "name": "avrdude",
+          "version": "8.3-wazamono3",
+          "systems": [
+            {
+              "host": "aarch64-linux-gnu",
+              "url": "https://github.com/ws-asahi/wazamono-toolchain/releases/download/tools-15.2.0-wazamono3/avrdude-8.3-wazamono3-aarch64-linux-gnu.tar.gz",
+              "archiveFileName": "avrdude-8.3-wazamono3-aarch64-linux-gnu.tar.gz",
+              "checksum": "SHA-256:956a675bfbc0f1c20be68e27b653fb91aafb481832a7a47f5183cffffc1ef876",
+              "size": "3771273"
+            },
+            {
+              "host": "arm64-apple-darwin",
+              "url": "https://github.com/ws-asahi/wazamono-toolchain/releases/download/tools-15.2.0-wazamono3/avrdude-8.3-wazamono3-arm64-apple-darwin.tar.gz",
+              "archiveFileName": "avrdude-8.3-wazamono3-arm64-apple-darwin.tar.gz",
+              "checksum": "SHA-256:d46f83d53264ec82e45dfbe11dc3b105575dbb68c4c868a395cccee535a66ebb",
+              "size": "3352774"
+            },
+            {
+              "host": "x86_64-apple-darwin",
+              "url": "https://github.com/ws-asahi/wazamono-toolchain/releases/download/tools-15.2.0-wazamono3/avrdude-8.3-wazamono3-x86_64-apple-darwin.tar.gz",
+              "archiveFileName": "avrdude-8.3-wazamono3-x86_64-apple-darwin.tar.gz",
+              "checksum": "SHA-256:d46f83d53264ec82e45dfbe11dc3b105575dbb68c4c868a395cccee535a66ebb",
+              "size": "3352774"
+            },
+            {
+              "host": "x86_64-mingw32",
+              "url": "https://github.com/ws-asahi/wazamono-toolchain/releases/download/tools-15.2.0-wazamono3/avrdude-8.3-wazamono3-x86_64-mingw32.tar.gz",
+              "archiveFileName": "avrdude-8.3-wazamono3-x86_64-mingw32.tar.gz",
+              "checksum": "SHA-256:32e570287df773cce141f3922eda624b71da1d96359f608566a2f5d45a8b7307",
+              "size": "5031541"
+            },
+            {
+              "host": "x86_64-pc-linux-gnu",
+              "url": "https://github.com/ws-asahi/wazamono-toolchain/releases/download/tools-15.2.0-wazamono3/avrdude-8.3-wazamono3-x86_64-pc-linux-gnu.tar.gz",
+              "archiveFileName": "avrdude-8.3-wazamono3-x86_64-pc-linux-gnu.tar.gz",
+              "checksum": "SHA-256:f9891e6fd2b9d05b863c810ea5805aa06f85404774c19077411c65ced23e31f0",
+              "size": "3711878"
+            }
+          ]
         }
       ]
     }

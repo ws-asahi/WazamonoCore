@@ -70,8 +70,8 @@ This is how to install when developing or modifying the core itself. **For norma
 3. **Install the toolchain (required for manual installation).**
    With a manual installation the IDE does not resolve the toolchain automatically, so
    the IDE's stock avr-gcc 7.3.0 (which does not support the AVR DU) would be used and the build would fail.
-   Run the script in `tools\`. It reads `docs\package_wazamono_index.json` (the Boards Manager
-   index), downloads the avr-gcc / avrdude versions it lists from the
+   Run the script in `tools\`. It takes the avr-gcc / avrdude versions that `megaavr\platform.txt`
+   pins, looks them up in `docs\package_wazamono_index.json` (the Boards Manager index), downloads them from the
    [wazamono-toolchain](https://github.com/ws-asahi/wazamono-toolchain) releases (SHA-256 verified)
    and places them under `hardware\WazamonoCore\tools\`:
 
@@ -82,13 +82,15 @@ This is how to install when developing or modifying the core itself. **For norma
    WazamonoCore/
      megaavr/                          <- the core
      tools/avr-gcc/15.2.0-wazamono2/   <- bin/avr-gcc ...
-     tools/avrdude/8.1-wazamono2/      <- bin/avrdude, etc/avrdude.conf
+     tools/avrdude/8.3-wazamono3/      <- bin/avrdude, etc/avrdude.conf
    ```
 
    Arduino IDE 2 / arduino-cli registers `hardware\<vendor>\tools\<name>\<version>\` as
    `{runtime.tools.<name>-<version>.path}`, and `platform.txt` pins exactly those versions, so
    compiling, sketch upload and **Burn Bootloader** all use this toolchain. `platform.local.txt`
    is no longer used (it only affected compilation, not uploads; the script deletes it if present).
+   **Run the script again after updating the core**: when a pinned version has changed, it installs
+   the new one next to the old one (the old directory can be deleted).
 
    > **Note:** a toolchain placed under the sketchbook's `Arduino\tools\` is *not* seen by IDE 2.
    > It must live under `hardware\WazamonoCore\tools\`.

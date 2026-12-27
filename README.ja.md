@@ -92,7 +92,7 @@ Tachi と Tsurugi は **AVR64DU32**、小型の Kunai は **AVR32DU20** を搭�
 2. **ツール > ボード > ボードマネージャ** で「**Wazamono**」を検索し、
    **Wazamono Boards (AVR DU series)** をインストールします。
 
-3. コア本体に加えて、専用ツールチェーン(avr-gcc 15.2.0 / avrdude 8.1)が
+3. コア本体に加えて、専用ツールチェーン(avr-gcc 15.2.0 / avrdude 8.3)が
    自動的にダウンロード・設定されます。追加の設定は不要です。
 
 詳しい手順・手動インストール(開発者向け)は [Installation.md](Installation.md) を参照してください。
