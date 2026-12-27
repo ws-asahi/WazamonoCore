@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # make_release.sh - WazamonoCore のリリース用 tar.bz2 を作り、
-#                   docs/package_wazamono_index.json の checksum と size を更新する。
+#                   docs/package_wazamono_index.json の checksum と size、
+#                   toolsDependencies を更新する。
 #
 #   使い方: tools/make_release.sh 0.0.6
 #
@@ -62,12 +63,34 @@ echo "  size     = $SIZE"
 echo "  sha256   = $SHA"
 
 # --- 索引の更新 -----------------------------------------------------------
-python3 - "$INDEX" "$VERSION" "$SHA" "$SIZE" <<'PY'
-import json, sys
-index, version, sha, size = sys.argv[1:5]
+# toolsDependencies は megaavr/platform.txt のピン留め
+# ({runtime.tools.<name>-<version>.path}) から作る。書庫の platform.txt が参照する
+# 版と索引が要求する版がずれると、ボードマネージャから導入した環境でだけ
+# 別の版のツールが使われる。索引の tools に無い版をピン留めしていれば中止する。
+python3 - "$INDEX" "$VERSION" "$SHA" "$SIZE" megaavr/platform.txt <<'PY'
+import json, re, sys
+index, version, sha, size, platform_txt = sys.argv[1:6]
 with open(index, encoding='utf-8') as f:
     doc = json.load(f)
-pl = doc['packages'][0]['platforms'][0]
+pkg = doc['packages'][0]
+pl = pkg['platforms'][0]
+pins = []
+with open(platform_txt, encoding='utf-8') as f:
+    for line in f:
+        if line.lstrip().startswith('#'):
+            continue
+        for name, ver in re.findall(r'\{runtime\.tools\.([a-z][a-z-]*)-([0-9][^}]*)\.path\}', line):
+            if (name, ver) not in pins:
+                pins.append((name, ver))
+if not pins:
+    sys.exit(f"エラー: {platform_txt} にツールのピン留めがありません。")
+known = {(t['name'], t['version']) for t in pkg['tools']}
+missing = [f"{n} {v}" for n, v in pins if (n, v) not in known]
+if missing:
+    sys.exit(f"エラー: {index} の tools に無い版がピン留めされています: " + ", ".join(missing))
+pl['toolsDependencies'] = [{"packager": pkg['name'], "name": n, "version": v} for n, v in pins]
+for n, v in pins:
+    print(f"  tool     = {n} {v}")
 pl['version']         = version
 pl['url']             = f"https://github.com/ws-asahi/WazamonoCore/releases/download/v{version}/WazamonoCore-{version}.tar.bz2"
 pl['archiveFileName'] = f"WazamonoCore-{version}.tar.bz2"

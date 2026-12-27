@@ -24,7 +24,7 @@
 #      --index FILE  参照するインデックス(既定: ../docs/package_wazamono_index.json)
 #
 #  対応ホスト: インデックスに当該ホスト用のアーカイブがあるツールだけを配置します
-#      (現状: avr-gcc は Linux x86_64 / Windows のみ、avrdude は Linux/macOS/Windows)
+#      (現状: avr-gcc は Linux x86_64 / Windows / macOS、avrdude は Linux/macOS/Windows)
 #  必要なコマンド: curl(または wget), tar, sha256sum(または shasum), python3(または jq)
 # ============================================================================
 set -euo pipefail

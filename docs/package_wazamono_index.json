@@ -36,12 +36,12 @@
             {
               "packager": "WazamonoCore",
               "name": "avr-gcc",
-              "version": "15.2.0-wazamono2"
+              "version": "15.2.0-wazamono3"
             },
             {
               "packager": "WazamonoCore",
               "name": "avrdude",
-              "version": "8.1-wazamono2"
+              "version": "8.3-wazamono3"
             }
           ]
         }
@@ -84,6 +84,47 @@
               "archiveFileName": "avr-gcc-15.2.0-wazamono2-x86_64-pc-linux-gnu.tar.gz",
               "checksum": "SHA-256:d880d9f2c66ed2425e80fd1f30c300d6f536edf75f7b244510627909d6ec94d3",
               "size": "147625452"
+            }
+          ]
+        },
+        {
+          "name": "avr-gcc",
+          "version": "15.2.0-wazamono3",
+          "systems": [
+            {
+              "host": "x86_64-mingw32",
+              "url": "https://github.com/ws-asahi/wazamono-toolchain/releases/download/tools-15.2.0-wazamono3/avr-gcc-15.2.0-wazamono3-x86_64-mingw32.tar.gz",
+              "archiveFileName": "avr-gcc-15.2.0-wazamono3-x86_64-mingw32.tar.gz",
+              "checksum": "SHA-256:c2ed3712c71627507b5df109ac0087cceb592f7dcd18a490c6888f7894bfefac",
+              "size": "143245592"
+            },
+            {
+              "host": "x86_64-pc-linux-gnu",
+              "url": "https://github.com/ws-asahi/wazamono-toolchain/releases/download/tools-15.2.0-wazamono3/avr-gcc-15.2.0-wazamono3-x86_64-pc-linux-gnu.tar.gz",
+              "archiveFileName": "avr-gcc-15.2.0-wazamono3-x86_64-pc-linux-gnu.tar.gz",
+              "checksum": "SHA-256:8299a24fb71c28936712ce483643c7f81e629f96299bbabe5e90161616093ca7",
+              "size": "150035993"
+            },
+            {
+              "host": "x86_64-apple-darwin",
+              "url": "https://github.com/ws-asahi/wazamono-toolchain/releases/download/tools-15.2.0-wazamono3/avr-gcc-15.2.0-wazamono3-x86_64-apple-darwin.tar.gz",
+              "archiveFileName": "avr-gcc-15.2.0-wazamono3-x86_64-apple-darwin.tar.gz",
+              "checksum": "SHA-256:c766848ab4a70d8c9f64b791e94f5b74bdaf0452465fc30872b915b73389b601",
+              "size": "147126119"
+            },
+            {
+              "host": "arm64-apple-darwin",
+              "url": "https://github.com/ws-asahi/wazamono-toolchain/releases/download/tools-15.2.0-wazamono3/avr-gcc-15.2.0-wazamono3-arm64-apple-darwin.tar.gz",
+              "archiveFileName": "avr-gcc-15.2.0-wazamono3-arm64-apple-darwin.tar.gz",
+              "checksum": "SHA-256:acc6975ad06b66f6e4bece50c9cf614f2a732147de40c29aa929663fc7e0277a",
+              "size": "142065670"
+            },
+            {
+              "host": "aarch64-linux-android",
+              "url": "https://github.com/ws-asahi/wazamono-toolchain/releases/download/tools-15.2.0-wazamono3/avr-gcc-15.2.0-wazamono3-aarch64-linux-android.tar.gz",
+              "archiveFileName": "avr-gcc-15.2.0-wazamono3-aarch64-linux-android.tar.gz",
+              "checksum": "SHA-256:bbbda4cc0f09539ba7d09dcdae8fa139dc6c231c1e593c73b8e5ba95c2a3454b",
+              "size": "165477491"
             }
           ]
         },

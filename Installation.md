@@ -81,7 +81,7 @@ This is how to install when developing or modifying the core itself. **For norma
    ```
    WazamonoCore/
      megaavr/                          <- the core
-     tools/avr-gcc/15.2.0-wazamono2/   <- bin/avr-gcc ...
+     tools/avr-gcc/15.2.0-wazamono3/   <- bin/avr-gcc ...
      tools/avrdude/8.3-wazamono3/      <- bin/avrdude, etc/avrdude.conf
    ```
 
@@ -94,7 +94,7 @@ This is how to install when developing or modifying the core itself. **For norma
 
    > **Note:** a toolchain placed under the sketchbook's `Arduino\tools\` is *not* seen by IDE 2.
    > It must live under `hardware\WazamonoCore\tools\`.
-   > macOS and Linux (aarch64) have no avr-gcc build yet, so only avrdude is installed there.
+   > Linux (aarch64) has no avr-gcc build yet, so only avrdude is installed there.
    > Re-run the script after updating the index (`--force` reinstalls).
 
 4. Restart the Arduino IDE.

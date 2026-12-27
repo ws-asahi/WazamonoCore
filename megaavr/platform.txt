@@ -35,9 +35,9 @@ compiler.warning_flags.all=-Wall -Wextra
 # (sketchbook hardware/) installs get it from tools/setup_toolchain.{sh,bat},
 # which places it at hardware/WazamonoCore/tools/avr-gcc/<version>/ - the one
 # location Arduino IDE 2 / arduino-cli registers as
-# {runtime.tools.<name>-<version>.path}. Keep the version here and in the index
-# in sync (the setup scripts warn when they drift).
-compiler.path={runtime.tools.avr-gcc-15.2.0-wazamono2.path}/bin/
+# {runtime.tools.<name>-<version>.path}. The setup scripts install the version
+# pinned here; tools/make_release.sh copies it to toolsDependencies in the index.
+compiler.path={runtime.tools.avr-gcc-15.2.0-wazamono3.path}/bin/
 compiler.c.cmd=avr-gcc
 # Optimization flags. The Arduino IDE "Optimize for Debugging" toggle picks
 # .release (default) or .debug. Release keeps -mrelax (linker relaxation =
